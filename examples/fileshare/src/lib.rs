@@ -18,42 +18,31 @@ fn policy(uri: String) -> Vec<PolicyInfo> {
     }]
 }
 
-fn fmt_errors(errors: &[ohos_fileshare_binding::PolicyErrorResult]) -> String {
-    if errors.is_empty() {
-        return "ok (no per-uri errors)".to_string();
-    }
-    errors
-        .iter()
-        .map(|e| format!("{} {:?} {}", e.uri, e.code, e.message))
-        .collect::<Vec<_>>()
-        .join("; ")
-}
-
 #[napi]
 pub fn persist(uri: String) -> Result<String> {
     persist_permission(&policy(uri))
-        .map(|e| fmt_errors(&e))
+        .map(|()| "ok".to_string())
         .map_err(to_err)
 }
 
 #[napi]
 pub fn revoke(uri: String) -> Result<String> {
     revoke_permission(&policy(uri))
-        .map(|e| fmt_errors(&e))
+        .map(|()| "ok".to_string())
         .map_err(to_err)
 }
 
 #[napi]
 pub fn activate(uri: String) -> Result<String> {
     activate_permission(&policy(uri))
-        .map(|e| fmt_errors(&e))
+        .map(|()| "ok".to_string())
         .map_err(to_err)
 }
 
 #[napi]
 pub fn deactivate(uri: String) -> Result<String> {
     deactivate_permission(&policy(uri))
-        .map(|e| fmt_errors(&e))
+        .map(|()| "ok".to_string())
         .map_err(to_err)
 }
 
@@ -68,7 +57,7 @@ pub fn check_persistent(uri: String) -> Result<String> {
 pub fn smoke(path: String) -> Result<String> {
     let uri = ohos_fileuri_binding::get_uri_from_path(&path).map_err(to_err)?;
     let persist_r = match persist_permission(&policy(uri.clone())) {
-        Ok(e) => format!("persist {}", fmt_errors(&e)),
+        Ok(()) => "persist ok".to_string(),
         Err(e) => format!("persist ERR {e}"),
     };
     let check_r = match check_persistent_permission(&policy(uri.clone())) {
@@ -76,15 +65,15 @@ pub fn smoke(path: String) -> Result<String> {
         Err(e) => format!("check ERR {e}"),
     };
     let activate_r = match activate_permission(&policy(uri.clone())) {
-        Ok(e) => format!("activate {}", fmt_errors(&e)),
+        Ok(()) => "activate ok".to_string(),
         Err(e) => format!("activate ERR {e}"),
     };
     let deactivate_r = match deactivate_permission(&policy(uri.clone())) {
-        Ok(e) => format!("deactivate {}", fmt_errors(&e)),
+        Ok(()) => "deactivate ok".to_string(),
         Err(e) => format!("deactivate ERR {e}"),
     };
     let revoke_r = match revoke_permission(&policy(uri.clone())) {
-        Ok(e) => format!("revoke {}", fmt_errors(&e)),
+        Ok(()) => "revoke ok".to_string(),
         Err(e) => format!("revoke ERR {e}"),
     };
     Ok(format!(
