@@ -19,6 +19,29 @@ pub struct PolicyErrorResult {
     pub message: String,
 }
 
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PolicyOperationError {
+    pub error: FileShareError,
+    pub details: Vec<PolicyErrorResult>,
+}
+
+impl From<FileShareError> for PolicyOperationError {
+    fn from(error: FileShareError) -> Self {
+        Self {
+            error,
+            details: Vec::new(),
+        }
+    }
+}
+
+impl std::fmt::Display for PolicyOperationError {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        std::fmt::Display::fmt(&self.error, formatter)
+    }
+}
+
+impl std::error::Error for PolicyOperationError {}
+
 type PolicyApi = unsafe extern "C" fn(
     policies: *const FileShare_PolicyInfo,
     policy_num: c_uint,
@@ -48,6 +71,30 @@ pub fn deactivate_permission(
     policies: &[PolicyInfo],
 ) -> Result<Vec<PolicyErrorResult>, FileShareError> {
     call_policy_api(policies, OH_FileShare_DeactivatePermission)
+}
+
+pub fn persist_permission_with_details(
+    policies: &[PolicyInfo],
+) -> Result<Vec<PolicyErrorResult>, PolicyOperationError> {
+    call_policy_api_with_details(policies, OH_FileShare_PersistPermission)
+}
+
+pub fn revoke_permission_with_details(
+    policies: &[PolicyInfo],
+) -> Result<Vec<PolicyErrorResult>, PolicyOperationError> {
+    call_policy_api_with_details(policies, OH_FileShare_RevokePermission)
+}
+
+pub fn activate_permission_with_details(
+    policies: &[PolicyInfo],
+) -> Result<Vec<PolicyErrorResult>, PolicyOperationError> {
+    call_policy_api_with_details(policies, OH_FileShare_ActivatePermission)
+}
+
+pub fn deactivate_permission_with_details(
+    policies: &[PolicyInfo],
+) -> Result<Vec<PolicyErrorResult>, PolicyOperationError> {
+    call_policy_api_with_details(policies, OH_FileShare_DeactivatePermission)
 }
 
 pub fn check_persistent_permission(policies: &[PolicyInfo]) -> Result<Vec<bool>, FileShareError> {
@@ -88,6 +135,13 @@ fn call_policy_api(
     policies: &[PolicyInfo],
     api: PolicyApi,
 ) -> Result<Vec<PolicyErrorResult>, FileShareError> {
+    call_policy_api_with_details(policies, api).map_err(|failure| failure.error)
+}
+
+fn call_policy_api_with_details(
+    policies: &[PolicyInfo],
+    api: PolicyApi,
+) -> Result<Vec<PolicyErrorResult>, PolicyOperationError> {
     let (cstring_uris, raw_policies) = build_raw_policies(policies)?;
     let mut result_ptr: *mut FileShare_PolicyErrorResult = ptr::null_mut();
     let mut result_num: c_uint = 0;
@@ -112,7 +166,10 @@ fn call_policy_api(
     if code == FileManagement_ErrCode_ERR_OK {
         Ok(parsed)
     } else {
-        Err(error_from_code(code))
+        Err(PolicyOperationError {
+            error: error_from_code(code),
+            details: parsed,
+        })
     }
 }
 
