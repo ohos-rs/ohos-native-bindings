@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.0](https://github.com/ohos-rs/ohos-native-bindings/compare/ohos-fileshare-binding-v0.2.4...ohos-fileshare-binding-v0.3.0) - 2026-11-30
+
+### Fixed
+
+- *(fileshare)* [**breaking**] expose per-URI policy failures in FileShareError ([#226](https://github.com/ohos-rs/ohos-native-bindings/pull/226))
+
 ### Breaking
 
 - `persist_permission`, `revoke_permission`, `activate_permission`, and
