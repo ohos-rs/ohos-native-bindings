@@ -45,7 +45,7 @@ ohos-web-binding                    = { version = "0.3.5", path = "crates/web" }
 ohos-sensor-binding                 = { version = "0.2.5", path = "crates/sensor" }
 ohos-vibrator-binding               = { version = "0.2.5", path = "crates/vibrator" }
 ohos-fileuri-binding                = { version = "0.2.4", path = "crates/fileuri" }
-ohos-fileshare-binding              = { version = "0.2.4", path = "crates/fileshare" }
+ohos-fileshare-binding              = { version = "0.3.0", path = "crates/fileshare" }
 ohos-qos-binding                    = { version = "0.2.5", path = "crates/qos" }
 ohos-net-connection-binding         = { version = "0.1.4", path = "crates/net_connection" }
 ohos-net-stack-binding              = { version = "0.1.5", path = "crates/net_stack" }
