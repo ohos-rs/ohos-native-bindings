@@ -1,6 +1,6 @@
 #![allow(non_camel_case_types)]
 
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 #[repr(i32)]
 pub enum NativeBufferFormat {
     CLUT8 = 0,
@@ -46,6 +46,11 @@ pub enum NativeBufferFormat {
 }
 
 impl NativeBufferFormat {
+    /// Returns the underlying `OH_NativeBuffer_Format` integer discriminant.
+    pub const fn as_raw(self) -> i32 {
+        self as i32
+    }
+
     pub fn bytes_per_pixel(&self) -> usize {
         match self {
             Self::CLUT8 => 1,
@@ -137,5 +142,34 @@ impl From<i32> for NativeBufferFormat {
             2147483647 => Self::BUTT,
             _ => Self::BUTT,
         }
+    }
+}
+
+impl From<NativeBufferFormat> for i32 {
+    fn from(format: NativeBufferFormat) -> Self {
+        format.as_raw()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn format_round_trip_and_bpp() {
+        for (raw, expected, bpp) in [
+            (11, NativeBufferFormat::RGBX_8888, 4),
+            (12, NativeBufferFormat::RGBA_8888, 4),
+            (19, NativeBufferFormat::BGRX_8888, 4),
+            (20, NativeBufferFormat::BGRA_8888, 4),
+        ] {
+            let fmt = NativeBufferFormat::from(raw);
+            assert_eq!(fmt, expected);
+            assert_eq!(fmt.as_raw(), raw);
+            assert_eq!(i32::from(fmt), raw);
+            assert_eq!(fmt.bytes_per_pixel(), bpp);
+        }
+        assert_eq!(NativeBufferFormat::from(-42), NativeBufferFormat::BUTT);
+        assert_eq!(NativeBufferFormat::BUTT.bytes_per_pixel(), 0);
     }
 }

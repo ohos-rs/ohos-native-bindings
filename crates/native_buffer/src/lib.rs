@@ -1,11 +1,10 @@
-use std::{
-    cell::RefCell, marker::PhantomData, mem::MaybeUninit, os::raw::c_void, ptr::NonNull, rc::Rc,
-};
+use std::{cell::Cell, marker::PhantomData, mem::MaybeUninit, os::raw::c_void, ptr::NonNull};
 
 use ohos_native_buffer_sys::{
     OH_NativeBuffer, OH_NativeBuffer_Alloc, OH_NativeBuffer_Config,
-    OH_NativeBuffer_FromNativeWindowBuffer, OH_NativeBuffer_GetConfig, OH_NativeBuffer_Map,
-    OH_NativeBuffer_Reference, OH_NativeBuffer_Unmap, OH_NativeBuffer_Unreference,
+    OH_NativeBuffer_FromNativeWindowBuffer, OH_NativeBuffer_GetConfig, OH_NativeBuffer_GetSeqNum,
+    OH_NativeBuffer_Map, OH_NativeBuffer_Reference, OH_NativeBuffer_Unmap,
+    OH_NativeBuffer_Unreference,
 };
 use ohos_native_window_sys::OHNativeWindowBuffer;
 
@@ -19,7 +18,7 @@ pub use format::*;
 
 pub struct NativeBuffer {
     buffer: NonNull<OH_NativeBuffer>,
-    config: Rc<RefCell<Option<NativeBufferConfig>>>,
+    config: Cell<Option<NativeBufferConfig>>,
 }
 
 /// Owned CPU mapping of a native buffer.
@@ -112,7 +111,7 @@ impl NativeBuffer {
 
         Self {
             buffer: NonNull::new(ret).expect("OH_NativeBuffer_Alloc failed"),
-            config: Rc::new(RefCell::new(None)),
+            config: Cell::new(None),
         }
     }
 
@@ -148,25 +147,28 @@ impl NativeBuffer {
 
         Ok(Self {
             buffer,
-            config: Rc::new(RefCell::new(None)),
+            config: Cell::new(None),
         })
     }
 
     /// Get current buffer config
     pub fn config(&self) -> NativeBufferConfig {
-        if self.config.borrow().is_none() {
-            let mut config: MaybeUninit<OH_NativeBuffer_Config> = MaybeUninit::uninit();
-            let config = unsafe {
-                OH_NativeBuffer_GetConfig(self.buffer.as_ptr(), config.as_mut_ptr());
-                config.assume_init()
-            };
-            self.config.replace(Some(config));
+        if let Some(config) = self.config.get() {
+            return config;
         }
-        *self
-            .config
-            .borrow()
-            .as_ref()
-            .expect("OH_NativeBuffer_GetConfig failed")
+        let mut config: MaybeUninit<OH_NativeBuffer_Config> = MaybeUninit::uninit();
+        let config = unsafe {
+            OH_NativeBuffer_GetConfig(self.buffer.as_ptr(), config.as_mut_ptr());
+            config.assume_init()
+        };
+        self.config.set(Some(config));
+        config
+    }
+
+    /// Returns the system-wide unique sequence number of this native buffer.
+    pub fn seq_num(&self) -> u32 {
+        // SAFETY: `self.buffer` holds an owned reference to a live `OH_NativeBuffer`.
+        unsafe { OH_NativeBuffer_GetSeqNum(self.buffer.as_ptr()) }
     }
 
     /// Map ION memory to process space
@@ -209,12 +211,39 @@ impl MappedNativeBuffer {
         self.buffer.config()
     }
 
+    /// Returns the system-wide unique sequence number of the underlying native buffer.
+    pub fn seq_num(&self) -> u32 {
+        self.buffer.seq_num()
+    }
+
+    /// Length of the mapped region in bytes (`stride * height`).
+    pub fn byte_len(&self) -> usize {
+        self.byte_len
+    }
+
+    /// Raw mutable pointer to the start of the mapped buffer.
+    pub fn as_mut_ptr(&mut self) -> *mut u8 {
+        self.address.as_ptr()
+    }
+
     pub fn bytes(&self) -> &[u8] {
         unsafe { std::slice::from_raw_parts(self.address.as_ptr(), self.byte_len) }
     }
 
     pub fn bytes_mut(&mut self) -> &mut [u8] {
         unsafe { std::slice::from_raw_parts_mut(self.address.as_ptr(), self.byte_len) }
+    }
+
+    /// Safe mutable slice over mapped buffer bytes that may be uninitialized.
+    pub fn bytes_uninit_mut(&mut self) -> &mut [MaybeUninit<u8>] {
+        // SAFETY: `OH_NativeBuffer_Map` returned a valid writable mapping of `self.byte_len`
+        // bytes, and `MaybeUninit<u8>` allows writing without assuming prior initialization.
+        unsafe {
+            std::slice::from_raw_parts_mut(
+                self.address.as_ptr().cast::<MaybeUninit<u8>>(),
+                self.byte_len,
+            )
+        }
     }
 }
 
@@ -244,7 +273,7 @@ impl Clone for NativeBuffer {
         assert_eq!(ret, 0, "OH_NativeBuffer_Reference failed");
         Self {
             buffer: self.buffer,
-            config: self.config.clone(),
+            config: Cell::new(self.config.get()),
         }
     }
 }
