@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.6.6](https://github.com/ohos-rs/ohos-native-bindings/compare/ohos-arkui-binding-v0.6.5...ohos-arkui-binding-v0.6.6) - 2026-12-02
+
+### Other
+
+- updated the following local packages: ohos-image-native-binding, ohos-udmf-binding
+
 ## [0.6.5](https://github.com/ohos-rs/ohos-native-bindings/compare/ohos-arkui-binding-v0.6.4...ohos-arkui-binding-v0.6.5) - 2026-11-27
 
 ### Fixed

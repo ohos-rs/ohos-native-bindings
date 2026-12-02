@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.5](https://github.com/ohos-rs/ohos-native-bindings/compare/ohos-native-window-binding-v0.3.4...ohos-native-window-binding-v0.3.5) - 2026-12-02
+
+### Added
+
+- *(native-window,native-buffer)* expose format/usage/queue/timestamp ops, lazy mapping, and multi-rect damage flush ([#228](https://github.com/ohos-rs/ohos-native-bindings/pull/228))
+
 ### Added
 
 - Expose `NativeWindowError::code()` and derive `Clone`, `Copy`, `PartialEq`, and `Eq` on `NativeWindowError`.

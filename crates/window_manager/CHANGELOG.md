@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+## [0.1.4](https://github.com/ohos-rs/ohos-native-bindings/compare/ohos-window-manager-binding-v0.1.3...ohos-window-manager-binding-v0.1.4) - 2026-12-02
+
+### Other
+
+- updated the following local packages: ohos-image-native-binding
+
 ## [0.1.3](https://github.com/ohos-rs/ohos-native-bindings/compare/ohos-window-manager-binding-v0.1.2...ohos-window-manager-binding-v0.1.3) - 2026-11-27
 
 ### Other
