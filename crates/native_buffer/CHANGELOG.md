@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.8](https://github.com/ohos-rs/ohos-native-bindings/compare/ohos-native-buffer-binding-v0.2.7...ohos-native-buffer-binding-v0.2.8) - 2026-12-02
+
+### Added
+
+- *(native-window,native-buffer)* expose format/usage/queue/timestamp ops, lazy mapping, and multi-rect damage flush ([#228](https://github.com/ohos-rs/ohos-native-bindings/pull/228))
+
 ### Added
 
 - Derive `PartialEq`, `Eq`, and `Hash` on `NativeBufferFormat` and expose `NativeBufferFormat::as_raw()` and `From<NativeBufferFormat> for i32`.
