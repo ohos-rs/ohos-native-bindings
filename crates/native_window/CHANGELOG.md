@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Expose `NativeWindowError::code()` and derive `Clone`, `Copy`, `PartialEq`, and `Eq` on `NativeWindowError`.
+- Expose `NativeWindow::{format, set_format, usage, set_usage, buffer_queue_size, set_desired_present_timestamp}` and `NativeWindow::request_buffer_unmapped()` for configuring pixel format/CPU usage and avoiding redundant `mmap`/`munmap` on cached buffers.
+- Expose `NativeWindowBuffer::{stride_bytes, seq_num, is_mapped, try_bytes, abort, flush, flush_with_damage}` and `region_from_top_left()` for lazy mapping, multi-rect damage flushing, and buffer-age tracking across 32-bit and 64-bit OpenHarmony targets.
+
 ## [0.3.4](https://github.com/ohos-rs/ohos-native-bindings/compare/ohos-native-window-binding-v0.3.3...ohos-native-window-binding-v0.3.4) - 2026-11-27
 
 ### Other
