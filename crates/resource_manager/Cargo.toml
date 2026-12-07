@@ -26,5 +26,6 @@ api-20 = ["api-19", "ohos-resource-manager-sys/api-20"]
 
 [dependencies]
 libc                      = { workspace = true }
+ohos-enum-derive          = { workspace = true }
 ohos-resource-manager-sys = { workspace = true }
 napi-ohos                 = { workspace = true, optional = true }

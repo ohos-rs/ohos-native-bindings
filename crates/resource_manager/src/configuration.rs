@@ -3,6 +3,7 @@
 use std::ffi::CStr;
 use std::ptr;
 
+use ohos_enum_derive::EnumFrom;
 use ohos_resource_manager_sys::{
     ResourceManager_ColorMode, ResourceManager_ColorMode_COLOR_MODE_DARK,
     ResourceManager_ColorMode_COLOR_MODE_LIGHT, ResourceManager_Configuration,
@@ -18,63 +19,28 @@ use ohos_resource_manager_sys::{
 use crate::{RawFileError, ScreenDensity};
 
 /// Screen orientation reported by OpenHarmony resource configuration (API 12+).
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, EnumFrom)]
+#[config(ResourceManager_Direction, "ResourceManager_Direction_DIRECTION_")]
 pub enum Direction {
     Vertical,
     Horizontal,
-    Unknown(u32),
-}
-
-impl From<ResourceManager_Direction> for Direction {
-    fn from(value: ResourceManager_Direction) -> Self {
-        match value {
-            ResourceManager_Direction_DIRECTION_VERTICAL => Self::Vertical,
-            ResourceManager_Direction_DIRECTION_HORIZONTAL => Self::Horizontal,
-            other => Self::Unknown(other),
-        }
-    }
-}
-
-impl From<Direction> for ResourceManager_Direction {
-    fn from(value: Direction) -> Self {
-        match value {
-            Direction::Vertical => ResourceManager_Direction_DIRECTION_VERTICAL,
-            Direction::Horizontal => ResourceManager_Direction_DIRECTION_HORIZONTAL,
-            Direction::Unknown(other) => other,
-        }
-    }
+    #[fallback]
+    Unknown(ResourceManager_Direction),
 }
 
 /// System color mode reported by OpenHarmony resource configuration (API 12+).
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, EnumFrom)]
+#[config(ResourceManager_ColorMode, "ResourceManager_ColorMode_COLOR_MODE_")]
 pub enum ColorMode {
     Dark,
     Light,
-    Unknown(u32),
-}
-
-impl From<ResourceManager_ColorMode> for ColorMode {
-    fn from(value: ResourceManager_ColorMode) -> Self {
-        match value {
-            ResourceManager_ColorMode_COLOR_MODE_DARK => Self::Dark,
-            ResourceManager_ColorMode_COLOR_MODE_LIGHT => Self::Light,
-            other => Self::Unknown(other),
-        }
-    }
-}
-
-impl From<ColorMode> for ResourceManager_ColorMode {
-    fn from(value: ColorMode) -> Self {
-        match value {
-            ColorMode::Dark => ResourceManager_ColorMode_COLOR_MODE_DARK,
-            ColorMode::Light => ResourceManager_ColorMode_COLOR_MODE_LIGHT,
-            ColorMode::Unknown(other) => other,
-        }
-    }
+    #[fallback]
+    Unknown(ResourceManager_ColorMode),
 }
 
 /// Device form factor reported by OpenHarmony resource configuration (API 12+).
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, EnumFrom)]
+#[config(ResourceManager_DeviceType, "ResourceManager_DeviceType_DEVICE_TYPE_")]
 pub enum DeviceType {
     Phone,
     Tablet,
@@ -82,38 +48,10 @@ pub enum DeviceType {
     Pc,
     Tv,
     Wearable,
+    #[suffix("2IN1")]
     TwoInOne,
-    Unknown(u32),
-}
-
-impl From<ResourceManager_DeviceType> for DeviceType {
-    fn from(value: ResourceManager_DeviceType) -> Self {
-        match value {
-            ResourceManager_DeviceType_DEVICE_TYPE_PHONE => Self::Phone,
-            ResourceManager_DeviceType_DEVICE_TYPE_TABLET => Self::Tablet,
-            ResourceManager_DeviceType_DEVICE_TYPE_CAR => Self::Car,
-            ResourceManager_DeviceType_DEVICE_TYPE_PC => Self::Pc,
-            ResourceManager_DeviceType_DEVICE_TYPE_TV => Self::Tv,
-            ResourceManager_DeviceType_DEVICE_TYPE_WEARABLE => Self::Wearable,
-            ResourceManager_DeviceType_DEVICE_TYPE_2IN1 => Self::TwoInOne,
-            other => Self::Unknown(other),
-        }
-    }
-}
-
-impl From<DeviceType> for ResourceManager_DeviceType {
-    fn from(value: DeviceType) -> Self {
-        match value {
-            DeviceType::Phone => ResourceManager_DeviceType_DEVICE_TYPE_PHONE,
-            DeviceType::Tablet => ResourceManager_DeviceType_DEVICE_TYPE_TABLET,
-            DeviceType::Car => ResourceManager_DeviceType_DEVICE_TYPE_CAR,
-            DeviceType::Pc => ResourceManager_DeviceType_DEVICE_TYPE_PC,
-            DeviceType::Tv => ResourceManager_DeviceType_DEVICE_TYPE_TV,
-            DeviceType::Wearable => ResourceManager_DeviceType_DEVICE_TYPE_WEARABLE,
-            DeviceType::TwoInOne => ResourceManager_DeviceType_DEVICE_TYPE_2IN1,
-            DeviceType::Unknown(other) => other,
-        }
-    }
+    #[fallback]
+    Unknown(ResourceManager_DeviceType),
 }
 
 /// Owned snapshot of OpenHarmony `ResourceManager_Configuration` (API 12+).
@@ -287,6 +225,22 @@ mod tests {
             assert_eq!(DeviceType::from(raw), device);
             assert_eq!(ResourceManager_DeviceType::from(device), raw);
         }
+
+        assert_eq!(
+            Direction::try_from_raw(ResourceManager_Direction_DIRECTION_VERTICAL),
+            Some(Direction::Vertical)
+        );
+        assert_eq!(Direction::try_from_raw(99), None);
+        assert_eq!(
+            ColorMode::try_from_raw(ResourceManager_ColorMode_COLOR_MODE_DARK),
+            Some(ColorMode::Dark)
+        );
+        assert_eq!(ColorMode::try_from_raw(7), None);
+        assert_eq!(
+            DeviceType::try_from_raw(ResourceManager_DeviceType_DEVICE_TYPE_2IN1),
+            Some(DeviceType::TwoInOne)
+        );
+        assert_eq!(DeviceType::try_from_raw(42), None);
 
         assert_eq!(
             ScreenDensity::from_raw(ScreenDensity_SCREEN_XXLDPI),
