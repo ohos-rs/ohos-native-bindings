@@ -191,18 +191,36 @@ impl Web {
         base_url: Option<&str>,
         history_url: Option<&str>,
     ) -> Result<(), ArkWebError> {
-        let to_cstr = |s: &str| {
-            CString::new(s).map_err(|_| ArkWebError::NativeError {
+        let tag = CString::new(self.web_tag.as_str()).map_err(|_| ArkWebError::NativeError {
+            operation: "OH_NativeArkWeb_LoadData",
+            code: ArkWeb_ErrorCode_ARKWEB_INVALID_PARAM,
+        })?;
+        let data = CString::new(data).map_err(|_| ArkWebError::NativeError {
+            operation: "OH_NativeArkWeb_LoadData",
+            code: ArkWeb_ErrorCode_ARKWEB_INVALID_PARAM,
+        })?;
+        let mime_type = CString::new(mime_type).map_err(|_| ArkWebError::NativeError {
+            operation: "OH_NativeArkWeb_LoadData",
+            code: ArkWeb_ErrorCode_ARKWEB_INVALID_PARAM,
+        })?;
+        let encoding = CString::new(encoding).map_err(|_| ArkWebError::NativeError {
+            operation: "OH_NativeArkWeb_LoadData",
+            code: ArkWeb_ErrorCode_ARKWEB_INVALID_PARAM,
+        })?;
+        let base_url = match base_url {
+            Some(url) => Some(CString::new(url).map_err(|_| ArkWebError::NativeError {
                 operation: "OH_NativeArkWeb_LoadData",
                 code: ArkWeb_ErrorCode_ARKWEB_INVALID_PARAM,
-            })
+            })?),
+            None => None,
         };
-        let tag = to_cstr(&self.web_tag)?;
-        let data = to_cstr(data)?;
-        let mime_type = to_cstr(mime_type)?;
-        let encoding = to_cstr(encoding)?;
-        let base_url = base_url.map(to_cstr).transpose()?;
-        let history_url = history_url.map(to_cstr).transpose()?;
+        let history_url = match history_url {
+            Some(url) => Some(CString::new(url).map_err(|_| ArkWebError::NativeError {
+                operation: "OH_NativeArkWeb_LoadData",
+                code: ArkWeb_ErrorCode_ARKWEB_INVALID_PARAM,
+            })?),
+            None => None,
+        };
 
         let code = unsafe {
             ohos_web_sys::OH_NativeArkWeb_LoadData(

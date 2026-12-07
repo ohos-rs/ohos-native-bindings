@@ -1,7 +1,6 @@
 #![allow(non_upper_case_globals)]
 
 use std::ffi::CStr;
-use std::ptr;
 
 use ohos_enum_derive::EnumFrom;
 use ohos_resource_manager_sys::{
@@ -12,11 +11,10 @@ use ohos_resource_manager_sys::{
     ResourceManager_DeviceType_DEVICE_TYPE_PHONE, ResourceManager_DeviceType_DEVICE_TYPE_TABLET,
     ResourceManager_DeviceType_DEVICE_TYPE_TV, ResourceManager_DeviceType_DEVICE_TYPE_WEARABLE,
     ResourceManager_Direction, ResourceManager_Direction_DIRECTION_HORIZONTAL,
-    ResourceManager_Direction_DIRECTION_VERTICAL, ResourceManager_ErrorCode,
-    ResourceManager_ErrorCode_SUCCESS,
+    ResourceManager_Direction_DIRECTION_VERTICAL,
 };
 
-use crate::{RawFileError, ScreenDensity};
+use crate::ScreenDensity;
 
 /// Screen orientation reported by OpenHarmony resource configuration (API 12+).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, EnumFrom)]
@@ -110,67 +108,12 @@ impl Configuration {
     }
 }
 
-fn empty_raw_configuration() -> ResourceManager_Configuration {
-    ResourceManager_Configuration {
-        direction: 0,
-        locale: ptr::null_mut(),
-        deviceType: 0,
-        screenDensity: 0,
-        colorMode: 0,
-        mcc: 0,
-        mnc: 0,
-        reserved: [0; 20],
-    }
-}
-
-struct ConfigurationGuard<R: FnOnce(&mut ResourceManager_Configuration)> {
-    raw: ResourceManager_Configuration,
-    release: Option<R>,
-}
-
-impl<R: FnOnce(&mut ResourceManager_Configuration)> Drop for ConfigurationGuard<R> {
-    fn drop(&mut self) {
-        if let Some(release) = self.release.take() {
-            release(&mut self.raw);
-        }
-    }
-}
-
-pub(crate) fn read_configuration_with<Q, R>(
-    operation: &str,
-    query: Q,
-    release: R,
-) -> Result<Configuration, RawFileError>
-where
-    Q: FnOnce(&mut ResourceManager_Configuration) -> ResourceManager_ErrorCode,
-    R: FnOnce(&mut ResourceManager_Configuration),
-{
-    let mut raw = empty_raw_configuration();
-    let code = query(&mut raw);
-    if code != ResourceManager_ErrorCode_SUCCESS {
-        return Err(RawFileError::FfiInnerError(format!(
-            "{operation} failed: {code}"
-        )));
-    }
-    let guard = ConfigurationGuard {
-        raw,
-        release: Some(release),
-    };
-    // SAFETY: `query` succeeded and populated `guard.raw`, which remains valid until `guard` drops.
-    let config = unsafe { Configuration::from_raw(&guard.raw) };
-    drop(guard);
-    Ok(config)
-}
-
 #[cfg(test)]
 mod tests {
     use std::ffi::CString;
-    use std::sync::atomic::{AtomicUsize, Ordering};
+    use std::ptr;
 
-    use ohos_resource_manager_sys::{
-        ResourceManager_ErrorCode_ERROR_CODE_SYSTEM_RES_MANAGER_GET_FAILED,
-        ScreenDensity_SCREEN_XXLDPI,
-    };
+    use ohos_resource_manager_sys::ScreenDensity_SCREEN_XXLDPI;
 
     use super::*;
 
@@ -250,29 +193,19 @@ mod tests {
     }
 
     #[test]
-    fn read_configuration_releases_on_success_and_skips_release_on_error() {
+    fn converts_raw_configuration_with_locale_and_null_locale() {
         let locale = CString::new("zh_Hans_CN").unwrap();
-        let released = AtomicUsize::new(0);
-        let config = read_configuration_with(
-            "GetResourceConfiguration",
-            |out| {
-                out.direction = ResourceManager_Direction_DIRECTION_HORIZONTAL;
-                out.locale = locale.as_ptr() as *mut _;
-                out.deviceType = ResourceManager_DeviceType_DEVICE_TYPE_2IN1;
-                out.screenDensity = ScreenDensity_SCREEN_XXLDPI;
-                out.colorMode = ResourceManager_ColorMode_COLOR_MODE_DARK;
-                out.mcc = 460;
-                out.mnc = 1;
-                ResourceManager_ErrorCode_SUCCESS
-            },
-            |cfg| {
-                assert!(!cfg.locale.is_null());
-                released.fetch_add(1, Ordering::SeqCst);
-            },
-        )
-        .unwrap();
-
-        assert_eq!(released.load(Ordering::SeqCst), 1);
+        let raw = ResourceManager_Configuration {
+            direction: ResourceManager_Direction_DIRECTION_HORIZONTAL,
+            locale: locale.as_ptr() as *mut _,
+            deviceType: ResourceManager_DeviceType_DEVICE_TYPE_2IN1,
+            screenDensity: ScreenDensity_SCREEN_XXLDPI,
+            colorMode: ResourceManager_ColorMode_COLOR_MODE_DARK,
+            mcc: 460,
+            mnc: 1,
+            reserved: [0; 20],
+        };
+        let config = unsafe { Configuration::from_raw(&raw) };
         assert_eq!(config.direction, Direction::Horizontal);
         assert_eq!(config.locale.as_deref(), Some("zh_Hans_CN"));
         assert_eq!(config.device_type, DeviceType::TwoInOne);
@@ -282,33 +215,19 @@ mod tests {
         assert_eq!(config.mcc, 460);
         assert_eq!(config.mnc, 1);
 
-        let err_released = AtomicUsize::new(0);
-        let err = read_configuration_with(
-            "GetConfiguration",
-            |_| ResourceManager_ErrorCode_ERROR_CODE_SYSTEM_RES_MANAGER_GET_FAILED,
-            |_| {
-                err_released.fetch_add(1, Ordering::SeqCst);
-            },
-        )
-        .unwrap_err();
-        assert_eq!(err_released.load(Ordering::SeqCst), 0);
-        assert!(err.to_string().contains("GetConfiguration failed"));
-    }
-
-    #[test]
-    fn handles_null_locale_and_deprecated_integer_density() {
-        let config = read_configuration_with(
-            "GetConfiguration",
-            |out| {
-                out.locale = ptr::null_mut();
-                out.screenDensity = 3; // dpi / 160 from deprecated GetConfiguration
-                ResourceManager_ErrorCode_SUCCESS
-            },
-            |_| {},
-        )
-        .unwrap();
-        assert_eq!(config.locale, None);
-        assert_eq!(config.screen_density, None);
-        assert_eq!(config.raw_screen_density, 3);
+        let raw_null = ResourceManager_Configuration {
+            direction: 0,
+            locale: ptr::null_mut(),
+            deviceType: 0,
+            screenDensity: 3, // dpi / 160 from deprecated GetConfiguration
+            colorMode: 0,
+            mcc: 0,
+            mnc: 0,
+            reserved: [0; 20],
+        };
+        let config_null = unsafe { Configuration::from_raw(&raw_null) };
+        assert_eq!(config_null.locale, None);
+        assert_eq!(config_null.screen_density, None);
+        assert_eq!(config_null.raw_screen_density, 3);
     }
 }
