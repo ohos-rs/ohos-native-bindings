@@ -10,6 +10,7 @@ description            = "Safe Rust bindings for OpenHarmony MindSpore Lite Kit"
 workspace = true
 
 [dependencies]
+libc.workspace                    = true
 ohos-enum-derive.workspace        = true
 ohos-mindspore-lite-sys.workspace = true
 

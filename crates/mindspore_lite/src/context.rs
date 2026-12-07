@@ -1,5 +1,6 @@
 use std::cell::Cell;
 use std::ffi::{c_void, CStr};
+use std::fmt;
 use std::marker::PhantomData;
 use std::mem::ManuallyDrop;
 use std::ptr::NonNull;
@@ -11,6 +12,15 @@ use crate::types::{
     DeviceType, NnrtDeviceType, NpuFrequency, PerformanceMode, Priority, ThreadAffinityMode,
 };
 
+struct MallocGuard(*mut c_void);
+
+impl Drop for MallocGuard {
+    fn drop(&mut self) {
+        // SAFETY: `self.0` was allocated via C `malloc` by MindSpore Lite.
+        unsafe { libc::free(self.0) };
+    }
+}
+
 unsafe fn optional_cstr<'a>(ptr: *const std::os::raw::c_char) -> Option<&'a str> {
     if ptr.is_null() {
         None
@@ -20,19 +30,39 @@ unsafe fn optional_cstr<'a>(ptr: *const std::os::raw::c_char) -> Option<&'a str>
     }
 }
 
+unsafe fn owned_malloc_cstr(ptr: *const std::os::raw::c_char) -> Option<String> {
+    if ptr.is_null() {
+        return None;
+    }
+    let _guard = MallocGuard(ptr.cast_mut().cast::<c_void>());
+    // SAFETY: `ptr` is a valid NUL-terminated string allocated via `malloc`.
+    unsafe { CStr::from_ptr(ptr) }
+        .to_str()
+        .ok()
+        .map(str::to_owned)
+}
+
 /// Runtime execution context for MindSpore Lite (`OH_AI_ContextHandle`).
 ///
 /// Owns its native handle and any [`DeviceInfo`] instances added via
-/// [`Context::add_device_info`]. Moving across threads is safe (`Send`), while
-/// concurrent shared mutation/query across threads is prevented (`!Sync`).
+/// [`Context::add_device_info`]. Building a [`Model`](crate::Model) consumes the
+/// `Context`, matching MindSpore Lite's transfer of underlying context ownership
+/// into the model. Moving across threads is safe (`Send`), while concurrent shared
+/// access across threads is prevented (`!Sync`).
 pub struct Context {
     raw: NonNull<c_void>,
     _not_sync: PhantomData<Cell<()>>,
 }
 
 // SAFETY: A uniquely owned `Context` can be moved to another thread before being
-// passed to `Model::build` or `Model::build_from_file`.
+// consumed by `Model::from_buffer`, `Model::from_file`, or `ModelBuilder::build*`.
 unsafe impl Send for Context {}
+
+impl fmt::Debug for Context {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("Context").field("raw", &self.raw).finish()
+    }
+}
 
 impl Context {
     /// Creates a new MindSpore Lite context (`OH_AI_ContextCreate`).
@@ -76,29 +106,36 @@ impl Context {
     ///
     /// When both `core_list` and affinity mode are set, `core_list` takes precedence.
     pub fn set_thread_affinity_core_list(&mut self, core_list: &[i32]) {
-        let ptr = if core_list.is_empty() {
-            std::ptr::null()
-        } else {
-            core_list.as_ptr()
-        };
-        // SAFETY: `self.raw` is valid and `ptr` points to `core_list.len()` valid `i32`s when non-null.
+        // SAFETY: `self.raw` is valid and `core_list.as_ptr()` is always non-null and
+        // valid for `core_list.len()` elements (passing a non-null pointer for empty
+        // slices allows MindSpore to clear the list instead of early-returning on null).
         unsafe {
-            sys::OH_AI_ContextSetThreadAffinityCoreList(self.raw.as_ptr(), ptr, core_list.len());
+            sys::OH_AI_ContextSetThreadAffinityCoreList(
+                self.raw.as_ptr(),
+                core_list.as_ptr(),
+                core_list.len(),
+            );
         }
     }
 
     /// Returns the configured CPU core affinity list (`OH_AI_ContextGetThreadAffinityCoreList`).
-    pub fn thread_affinity_core_list(&self) -> &[i32] {
+    pub fn thread_affinity_core_list(&self) -> Vec<i32> {
         let mut core_num = 0usize;
         // SAFETY: `self.raw` is valid and `core_num` is a valid out-pointer.
         let ptr = unsafe {
             sys::OH_AI_ContextGetThreadAffinityCoreList(self.raw.as_ptr(), &mut core_num)
         };
-        if ptr.is_null() || core_num == 0 {
-            &[]
+        if ptr.is_null() {
+            return Vec::new();
+        }
+        // `OH_AI_ContextGetThreadAffinityCoreList` allocates via `malloc` on every call
+        // (including `malloc(0)` when `core_num == 0`), so always free `ptr`.
+        let _guard = MallocGuard(ptr.cast_mut().cast::<c_void>());
+        if core_num == 0 {
+            Vec::new()
         } else {
-            // SAFETY: returned array is owned by `self` and immutable while `&self` is borrowed.
-            unsafe { std::slice::from_raw_parts(ptr, core_num) }
+            // SAFETY: `ptr` points to `core_num` valid `i32` values allocated via `malloc`.
+            unsafe { std::slice::from_raw_parts(ptr, core_num) }.to_vec()
         }
     }
 
@@ -134,6 +171,9 @@ impl Drop for Context {
     fn drop(&mut self) {
         let mut raw = self.raw.as_ptr();
         // SAFETY: `raw` is uniquely owned by `self` and destroyed once here.
+        // If underlying context ownership was transferred to a `Model`, MindSpore's
+        // `OH_AI_ContextDestroy` frees only the `ContextC` wrapper without double-freeing
+        // the `mindspore::Context` owned by `ModelC`.
         unsafe { sys::OH_AI_ContextDestroy(&mut raw) };
     }
 }
@@ -147,6 +187,14 @@ pub struct DeviceInfo {
 // SAFETY: A uniquely owned `DeviceInfo` can be moved between threads prior to
 // transferring ownership into a `Context`.
 unsafe impl Send for DeviceInfo {}
+
+impl fmt::Debug for DeviceInfo {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("DeviceInfo")
+            .field("raw", &self.raw)
+            .finish()
+    }
+}
 
 impl DeviceInfo {
     /// Creates a device info handle for the given [`DeviceType`] (`OH_AI_DeviceInfoCreate`).
@@ -222,10 +270,10 @@ impl DeviceInfo {
         Ok(())
     }
 
-    /// Returns the provider name if set (`OH_AI_DeviceInfoGetProvider`).
-    pub fn provider(&self) -> Option<&str> {
-        // SAFETY: `self.raw` is valid and the returned string outlives `&self`.
-        unsafe { optional_cstr(sys::OH_AI_DeviceInfoGetProvider(self.raw.as_ptr())) }
+    /// Returns the provider name if available (`OH_AI_DeviceInfoGetProvider`).
+    pub fn provider(&self) -> Option<String> {
+        // SAFETY: `self.raw` is valid and MindSpore allocates the returned string via `malloc`.
+        unsafe { owned_malloc_cstr(sys::OH_AI_DeviceInfoGetProvider(self.raw.as_ptr())) }
     }
 
     /// Sets the provider device type string (`OH_AI_DeviceInfoSetProviderDevice`).
@@ -236,10 +284,10 @@ impl DeviceInfo {
         Ok(())
     }
 
-    /// Returns the provider device type string if set (`OH_AI_DeviceInfoGetProviderDevice`).
-    pub fn provider_device(&self) -> Option<&str> {
-        // SAFETY: `self.raw` is valid and the returned string outlives `&self`.
-        unsafe { optional_cstr(sys::OH_AI_DeviceInfoGetProviderDevice(self.raw.as_ptr())) }
+    /// Returns the provider device type string if available (`OH_AI_DeviceInfoGetProviderDevice`).
+    pub fn provider_device(&self) -> Option<String> {
+        // SAFETY: `self.raw` is valid and MindSpore allocates the returned string via `malloc`.
+        unsafe { owned_malloc_cstr(sys::OH_AI_DeviceInfoGetProviderDevice(self.raw.as_ptr())) }
     }
 
     /// Enables or disables float16 inference (valid for CPU/GPU) (`OH_AI_DeviceInfoSetEnableFP16`).
@@ -306,17 +354,14 @@ impl DeviceInfo {
     /// Adds a key/value extension option for NNRT (`OH_AI_DeviceInfoAddExtension`).
     pub fn add_extension(&mut self, name: &str, value: &[u8]) -> Result<()> {
         let c_name = to_cstring(name)?;
-        let value_ptr = if value.is_empty() {
-            std::ptr::null()
-        } else {
-            value.as_ptr().cast::<std::os::raw::c_char>()
-        };
-        // SAFETY: `self.raw` and `c_name` are valid, and `value_ptr` is valid for `value.len()` bytes.
+        // SAFETY: `self.raw` and `c_name` are valid, and `value.as_ptr()` is always
+        // non-null and valid for `value.len()` bytes (avoiding a spurious null-check error
+        // in `OH_AI_DeviceInfoAddExtension` for empty values).
         let status = unsafe {
             sys::OH_AI_DeviceInfoAddExtension(
                 self.raw.as_ptr(),
                 c_name.as_ptr(),
-                value_ptr,
+                value.as_ptr().cast::<std::os::raw::c_char>(),
                 value.len(),
             )
         };
@@ -357,7 +402,15 @@ pub struct NnrtDeviceDesc {
 #[derive(Clone, Copy)]
 pub struct NnrtDeviceDescRef<'a> {
     raw: NonNull<sys::NNRTDeviceDesc>,
-    _owner: PhantomData<&'a NnrtDeviceDescs>,
+    _owner: PhantomData<(*const c_void, &'a NnrtDeviceDescs)>,
+}
+
+impl fmt::Debug for NnrtDeviceDescRef<'_> {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("NnrtDeviceDescRef")
+            .field("raw", &self.raw)
+            .finish()
+    }
 }
 
 impl<'a> NnrtDeviceDescRef<'a> {
@@ -369,7 +422,8 @@ impl<'a> NnrtDeviceDescRef<'a> {
 
     /// Returns the NNRT device name (`OH_AI_GetNameFromNNRTDeviceDesc`).
     pub fn name(&self) -> Option<&'a str> {
-        // SAFETY: `self.raw` is valid and the returned string outlives `'a`.
+        // SAFETY: `self.raw` is valid and `OH_AI_GetNameFromNNRTDeviceDesc` returns a
+        // pointer into `NNRTDeviceDesc::device_name` which lives for `'a`.
         unsafe { optional_cstr(sys::OH_AI_GetNameFromNNRTDeviceDesc(self.raw.as_ptr())) }
     }
 
@@ -398,6 +452,14 @@ pub struct NnrtDeviceDescs {
 
 // SAFETY: `NnrtDeviceDescs` exclusively owns the native descriptor array and frees it on drop.
 unsafe impl Send for NnrtDeviceDescs {}
+
+impl fmt::Debug for NnrtDeviceDescs {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("NnrtDeviceDescs")
+            .field("len", &self.len)
+            .finish()
+    }
+}
 
 impl NnrtDeviceDescs {
     /// Queries all available NNRT device descriptions (`OH_AI_GetAllNNRTDeviceDescs`).

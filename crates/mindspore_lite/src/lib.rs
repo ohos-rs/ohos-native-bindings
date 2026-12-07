@@ -1,19 +1,21 @@
 //! Safe Rust bindings for OpenHarmony **MindSpore Lite Kit**.
 //!
-//! This crate wraps the native `mindspore/*` C API (`libmindspore_lite_ndk.so`)
+//! This crate wraps the native `mindspore/*` inference C API (`libmindspore_lite_ndk.so`)
 //! with RAII ownership, `Result`-based [`Status`] error mapping, and explicit
 //! `Send`/`Sync` boundaries:
 //!
 //! - [`Context`] and [`DeviceInfo`] configure thread counts, CPU core affinity,
 //!   and hardware accelerators (CPU, Kirin NPU, and NNRT). Adding a [`DeviceInfo`]
-//!   transfers its native ownership into [`Context`].
+//!   transfers its native ownership into [`Context`], and compiling a [`Model`]
+//!   consumes the [`Context`].
 //! - [`NnrtDeviceDescs`] and [`nnrt_device_descs`] enumerate available NNRT devices.
-//! - [`Model`] loads MindIR models from files or memory buffers, resizes inputs,
-//!   and executes inference via [`Model::predict`].
+//! - [`ModelBuilder`] and [`Model`] load MindIR models from files or memory buffers,
+//!   resize inputs, and execute inference via [`Model::predict`].
 //! - [`Tensor`], [`TensorRef`], and [`TensorMut`] inspect and populate tensor
 //!   shapes, data types, formats, and data buffers (including zero-copy user data).
 //!
-//! The raw FFI bindings remain accessible via [`sys`].
+//! The raw FFI bindings (including Lite Train and allocator symbols) remain
+//! accessible via [`sys`].
 
 pub use ohos_mindspore_lite_sys as sys;
 
@@ -26,7 +28,7 @@ mod types;
 pub use context::{
     nnrt_device_descs, Context, DeviceInfo, NnrtDeviceDesc, NnrtDeviceDescRef, NnrtDeviceDescs,
 };
-pub use model::Model;
+pub use model::{Model, ModelBuilder};
 pub use status::{CompCode, Error, MindSporeError, Result, Status};
 pub use tensor::{Tensor, TensorArray, TensorArrayMut, TensorMut, TensorRef};
 pub use types::{
@@ -69,6 +71,7 @@ mod tests {
         assert_send::<Context>();
         assert_send::<DeviceInfo>();
         assert_send::<NnrtDeviceDescs>();
+        assert_send::<ModelBuilder>();
         assert_send::<Model>();
         assert_send::<Tensor>();
         assert_send_sync::<Status>();
@@ -80,6 +83,8 @@ mod tests {
             assert!(NotSyncCheck::<Context>::IS_NOT_SYNC);
             assert!(NotSyncCheck::<DeviceInfo>::IS_NOT_SYNC);
             assert!(NotSyncCheck::<NnrtDeviceDescs>::IS_NOT_SYNC);
+            assert!(NotSyncCheck::<NnrtDeviceDescRef<'_>>::IS_NOT_SYNC);
+            assert!(NotSyncCheck::<ModelBuilder>::IS_NOT_SYNC);
             assert!(NotSyncCheck::<Model>::IS_NOT_SYNC);
             assert!(NotSyncCheck::<Tensor>::IS_NOT_SYNC);
             assert!(NotSyncCheck::<TensorRef<'_>>::IS_NOT_SYNC);
@@ -87,8 +92,11 @@ mod tests {
             assert!(NotSyncCheck::<TensorArray<'_>>::IS_NOT_SYNC);
             assert!(NotSyncCheck::<TensorArrayMut<'_>>::IS_NOT_SYNC);
 
+            assert!(NotSendCheck::<NnrtDeviceDescRef<'_>>::IS_NOT_SEND);
             assert!(NotSendCheck::<TensorRef<'_>>::IS_NOT_SEND);
+            assert!(NotSendCheck::<TensorMut<'_>>::IS_NOT_SEND);
             assert!(NotSendCheck::<TensorArray<'_>>::IS_NOT_SEND);
+            assert!(NotSendCheck::<TensorArrayMut<'_>>::IS_NOT_SEND);
         }
     }
 }
