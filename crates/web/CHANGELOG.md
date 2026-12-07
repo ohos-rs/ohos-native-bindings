@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.6](https://github.com/ohos-rs/ohos-native-bindings/compare/ohos-web-binding-v0.3.5...ohos-web-binding-v0.3.6) - 2026-12-07
+
+### Added
+
+- *(web,resource-manager)* complete ArkWeb engine/cookie/protocol and ResourceManager configuration bindings ([#231](https://github.com/ohos-rs/ohos-native-bindings/pull/231))
+
 ### Added
 
 - Forward `api-24`, `api-25`, and `api-26` features to `ohos-web-sys`.
