@@ -1,6 +1,6 @@
 [package]
 name        = "ohos-web-binding"
-version     = "0.3.5"
+version     = "0.3.6"
 edition     = "2021"
 license     = "MIT OR Apache-2.0"
 description = "OpenHarmony's web binding for rust"
@@ -26,3 +26,6 @@ api-20  = ["api-19", "ohos-web-sys/api-20"]
 api-21  = ["api-20", "ohos-web-sys/api-21"]
 api-22  = ["api-21", "ohos-web-sys/api-22"]
 api-23  = ["api-22", "ohos-web-sys/api-23"]
+api-24  = ["api-23", "ohos-web-sys/api-24"]
+api-25  = ["api-24", "ohos-web-sys/api-25"]
+api-26  = ["api-25", "ohos-web-sys/api-26"]

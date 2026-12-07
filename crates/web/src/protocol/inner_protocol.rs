@@ -14,8 +14,12 @@ use ohos_web_sys::{
     ArkWeb_CustomSchemeOption_ARKWEB_SCHEME_OPTION_LOCAL,
     ArkWeb_CustomSchemeOption_ARKWEB_SCHEME_OPTION_SECURE,
     ArkWeb_CustomSchemeOption_ARKWEB_SCHEME_OPTION_STANDARD,
-    ArkWeb_CustomSchemeOption_OH_ARKWEB_SCHEME_OPTION_NONE, OH_ArkWeb_RegisterCustomSchemes,
+    ArkWeb_CustomSchemeOption_OH_ARKWEB_SCHEME_OPTION_NONE, ArkWeb_ErrorCode_ARKWEB_INVALID_PARAM,
+    OH_ArkWebServiceWorker_ClearSchemeHandlers, OH_ArkWebServiceWorker_SetSchemeHandler,
+    OH_ArkWeb_RegisterCustomSchemes,
 };
+
+use crate::{ArkWebError, CustomProtocolHandler};
 
 /// custom protocol list
 static CUSTOM_PROTOCOL_LIST: LazyLock<Mutex<HashMap<String, CustomProtocolOption>>> =
@@ -152,5 +156,42 @@ impl CustomProtocol {
             let option: ArkWeb_CustomSchemeOption = (*p.1).into();
             OH_ArkWeb_RegisterCustomSchemes(protocol_cstr.as_ptr(), option as i32);
         });
+    }
+
+    /// Registers a scheme handler for ServiceWorker-originated requests matching `scheme` (API 12+).
+    ///
+    /// Must be called after the browser context has been created (for example after
+    /// `initializeWebEngine`).
+    pub fn set_service_worker_handler<S>(
+        scheme: S,
+        handle: CustomProtocolHandler,
+    ) -> Result<bool, ArkWebError>
+    where
+        S: Into<String>,
+    {
+        let scheme = CString::new(scheme.into()).map_err(|_| ArkWebError::NativeError {
+            operation: "OH_ArkWebServiceWorker_SetSchemeHandler",
+            code: ArkWeb_ErrorCode_ARKWEB_INVALID_PARAM,
+        })?;
+        let ret = unsafe {
+            OH_ArkWebServiceWorker_SetSchemeHandler(scheme.as_ptr().cast(), handle.raw())
+        };
+        if ret {
+            let _ = Box::leak(Box::new(handle));
+        }
+        Ok(ret)
+    }
+
+    /// Clears all scheme handlers registered for ServiceWorker requests (API 12+).
+    pub fn clear_service_worker_handlers() -> Result<(), ArkWebError> {
+        let code = unsafe { OH_ArkWebServiceWorker_ClearSchemeHandlers() };
+        if code == 0 {
+            Ok(())
+        } else {
+            Err(ArkWebError::NativeError {
+                operation: "OH_ArkWebServiceWorker_ClearSchemeHandlers",
+                code: code as u32,
+            })
+        }
     }
 }

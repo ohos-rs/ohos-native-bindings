@@ -9,7 +9,7 @@ use ohos_web_sys::{
     OH_ArkWebResponse_GetStatusText, OH_ArkWebResponse_GetUrl, OH_ArkWebResponse_SetCharset,
     OH_ArkWebResponse_SetError, OH_ArkWebResponse_SetHeaderByName, OH_ArkWebResponse_SetMimeType,
     OH_ArkWebResponse_SetStatus, OH_ArkWebResponse_SetStatusText, OH_ArkWebResponse_SetUrl,
-    OH_ArkWeb_CreateResponse,
+    OH_ArkWeb_CreateResponse, OH_ArkWeb_DestroyResponse,
 };
 
 use crate::{
@@ -39,6 +39,15 @@ impl ArkWebResponse {
                 raw: NonNull::new_unchecked(raw),
             }
         }
+    }
+
+    /// Creates a new `ArkWebResponse`, returning `None` if ArkWeb fails to allocate it.
+    pub fn try_new() -> Option<Self> {
+        let mut raw = ptr::null_mut();
+        unsafe {
+            OH_ArkWeb_CreateResponse(&mut raw);
+        }
+        NonNull::new(raw).map(|raw| Self { raw })
     }
 
     pub fn raw(&self) -> *mut ArkWeb_Response {
@@ -161,5 +170,14 @@ impl ArkWebResponse {
         unsafe {
             OH_ArkWebResponse_SetMimeType(self.raw.as_ptr(), mime_type.as_ptr().cast());
         };
+    }
+}
+
+impl Drop for ArkWebResponse {
+    fn drop(&mut self) {
+        // SAFETY: `self.raw` was created by `OH_ArkWeb_CreateResponse` and is owned by `self`.
+        unsafe {
+            OH_ArkWeb_DestroyResponse(self.raw.as_ptr());
+        }
     }
 }

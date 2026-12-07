@@ -1,6 +1,6 @@
 [package]
 name        = "ohos-resource-manager-binding"
-version     = "0.3.6"
+version     = "0.3.7"
 edition     = "2021"
 license     = "MIT OR Apache-2.0"
 description = "OpenHarmony's resource manager binding for rust"
@@ -25,5 +25,7 @@ api-19 = ["api-18", "ohos-resource-manager-sys/api-19"]
 api-20 = ["api-19", "ohos-resource-manager-sys/api-20"]
 
 [dependencies]
+libc                      = { workspace = true }
+ohos-enum-derive          = { workspace = true }
 ohos-resource-manager-sys = { workspace = true }
 napi-ohos                 = { workspace = true, optional = true }
