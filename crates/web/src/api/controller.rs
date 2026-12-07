@@ -1,3 +1,5 @@
+#[cfg(feature = "api-14")]
+use std::ffi::CStr;
 use std::{
     ffi::{c_char, c_void, CString},
     ptr::NonNull,
@@ -57,6 +59,20 @@ impl Controller {
         Self {
             raw: NonNull::new(ret),
         }
+    }
+
+    /// Retrieves the native ArkWeb Controller API table without asserting on null.
+    pub fn try_new() -> Option<Self> {
+        let ret = unsafe {
+            OH_ArkWeb_GetNativeAPI(ArkWeb_NativeAPIVariantKind_ARKWEB_NATIVE_CONTROLLER)
+                as *mut ArkWeb_ControllerAPI
+        };
+        NonNull::new(ret).map(|raw| Self { raw: Some(raw) })
+    }
+
+    /// Returns whether the native `ArkWeb_ControllerAPI` vtable was successfully resolved.
+    pub fn is_available(&self) -> bool {
+        self.raw.is_some()
     }
 
     pub fn check_member_missing(&self, member: &str) -> Result<(), ArkWebError> {
@@ -228,6 +244,96 @@ impl Controller {
             }
         }
         Ok(())
+    }
+
+    /// Deletes the registered JavaScript proxy object named `obj_name` on `web_tag` (API 12+).
+    pub fn delete_javascript_register(
+        &self,
+        web_tag: &str,
+        obj_name: &str,
+    ) -> Result<(), ArkWebError> {
+        self.check_member_missing("deleteJavaScriptRegister")?;
+        let Some(raw) = self.raw else {
+            return Err(ArkWebError::ArkWebApiMemberMissing(
+                "deleteJavaScriptRegister".to_string(),
+            ));
+        };
+        let tag = CString::new(web_tag).map_err(|e| {
+            ArkWebError::JsApiRegisterFailed(format!(
+                "Failed to create CString for web_tag when calling deleteJavaScriptRegister: {e}"
+            ))
+        })?;
+        let name = CString::new(obj_name).map_err(|e| {
+            ArkWebError::JsApiRegisterFailed(format!(
+                "Failed to create CString for obj_name when calling deleteJavaScriptRegister: {e}"
+            ))
+        })?;
+        let Some(delete_fn) = (unsafe { (*raw.as_ptr()).deleteJavaScriptRegister }) else {
+            return Err(ArkWebError::ArkWebApiMemberMissing(
+                "deleteJavaScriptRegister".to_string(),
+            ));
+        };
+        unsafe {
+            delete_fn(tag.as_ptr().cast(), name.as_ptr().cast());
+        }
+        Ok(())
+    }
+
+    /// Registers an asynchronous JavaScript proxy object on `web_tag` (API 12+).
+    pub fn register_async_javascript_proxy(
+        &self,
+        web_tag: &str,
+        proxy_object: *const ArkWeb_ProxyObject,
+    ) -> Result<(), ArkWebError> {
+        self.check_member_missing("registerAsyncJavaScriptProxy")?;
+        let Some(raw) = self.raw else {
+            return Err(ArkWebError::ArkWebApiMemberMissing(
+                "registerAsyncJavaScriptProxy".to_string(),
+            ));
+        };
+        let tag = CString::new(web_tag).map_err(|e| {
+            ArkWebError::JsApiRegisterFailed(format!(
+                "Failed to create CString when calling registerAsyncJavaScriptProxy: {e}"
+            ))
+        })?;
+        let Some(register_fn) = (unsafe { (*raw.as_ptr()).registerAsyncJavaScriptProxy }) else {
+            return Err(ArkWebError::ArkWebApiMemberMissing(
+                "registerAsyncJavaScriptProxy".to_string(),
+            ));
+        };
+        unsafe {
+            register_fn(tag.as_ptr().cast(), proxy_object);
+        }
+        Ok(())
+    }
+
+    /// Returns the URL of the last frame that invoked a JavaScript proxy on the calling thread.
+    ///
+    /// Requires the `api-14` feature and API 14+ at runtime.
+    #[cfg(feature = "api-14")]
+    pub fn last_javascript_proxy_calling_frame_url(&self) -> Result<Option<String>, ArkWebError> {
+        self.check_member_missing("getLastJavascriptProxyCallingFrameUrl")?;
+        let Some(raw) = self.raw else {
+            return Err(ArkWebError::ArkWebApiMemberMissing(
+                "getLastJavascriptProxyCallingFrameUrl".to_string(),
+            ));
+        };
+        let Some(get_url) = (unsafe { (*raw.as_ptr()).getLastJavascriptProxyCallingFrameUrl })
+        else {
+            return Err(ArkWebError::ArkWebApiMemberMissing(
+                "getLastJavascriptProxyCallingFrameUrl".to_string(),
+            ));
+        };
+        // SAFETY: ArkWeb returns a borrowed NUL-terminated C string (or NULL) owned by ArkWeb.
+        let ptr = unsafe { get_url() };
+        if ptr.is_null() {
+            return Ok(None);
+        }
+        Ok(Some(
+            unsafe { CStr::from_ptr(ptr) }
+                .to_string_lossy()
+                .into_owned(),
+        ))
     }
 }
 

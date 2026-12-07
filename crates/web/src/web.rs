@@ -1,6 +1,9 @@
 use std::ffi::{c_void, CString};
 
-use ohos_web_sys::OH_ArkWeb_SetSchemeHandler;
+use ohos_web_sys::{
+    ArkWeb_ErrorCode_ARKWEB_INVALID_PARAM, OH_ArkWeb_ClearSchemeHandlers,
+    OH_ArkWeb_SetSchemeHandler,
+};
 
 use crate::{
     callback::{OnControllerAttachContext, OnDestroyContext, OnPageBeginContext, OnPageEndContext},
@@ -136,13 +139,90 @@ impl Web {
     {
         let protocol: String = protocol.into();
 
-        let tag = CString::new(self.web_tag.clone()).unwrap();
-        let protocol = CString::new(protocol).unwrap();
+        let tag = CString::new(self.web_tag.as_str()).map_err(|_| ArkWebError::NativeError {
+            operation: "OH_ArkWeb_SetSchemeHandler",
+            code: ArkWeb_ErrorCode_ARKWEB_INVALID_PARAM,
+        })?;
+        let protocol = CString::new(protocol).map_err(|_| ArkWebError::NativeError {
+            operation: "OH_ArkWeb_SetSchemeHandler",
+            code: ArkWeb_ErrorCode_ARKWEB_INVALID_PARAM,
+        })?;
 
         let ret = unsafe {
             OH_ArkWeb_SetSchemeHandler(protocol.as_ptr().cast(), tag.as_ptr().cast(), handle.raw())
         };
-        let _ = Box::leak(Box::new(handle));
+        if ret {
+            let _ = Box::leak(Box::new(handle));
+        }
         Ok(ret)
+    }
+
+    /// Clears all custom protocol scheme handlers registered on this `Web` tag (API 12+).
+    pub fn clear_scheme_handlers(&self) -> Result<(), ArkWebError> {
+        let tag = CString::new(self.web_tag.as_str()).map_err(|_| ArkWebError::NativeError {
+            operation: "OH_ArkWeb_ClearSchemeHandlers",
+            code: ArkWeb_ErrorCode_ARKWEB_INVALID_PARAM,
+        })?;
+        let code = unsafe { OH_ArkWeb_ClearSchemeHandlers(tag.as_ptr().cast()) };
+        if code == 0 {
+            Ok(())
+        } else {
+            Err(ArkWebError::NativeError {
+                operation: "OH_ArkWeb_ClearSchemeHandlers",
+                code: code as u32,
+            })
+        }
+    }
+
+    /// Deletes a JavaScript proxy object previously registered under `obj_name` (API 12+).
+    pub fn delete_javascript_register(&self, obj_name: &str) -> Result<(), ArkWebError> {
+        ARK_WEB_CONTROLLER_API.delete_javascript_register(&self.web_tag, obj_name)
+    }
+
+    /// Loads `data` with the given `mime_type` and `encoding` on the UI thread.
+    ///
+    /// Requires the `api-15` feature and API 15+ at runtime.
+    #[cfg(feature = "api-15")]
+    pub fn load_data(
+        &self,
+        data: &str,
+        mime_type: &str,
+        encoding: &str,
+        base_url: Option<&str>,
+        history_url: Option<&str>,
+    ) -> Result<(), ArkWebError> {
+        let to_cstr = |s: &str| {
+            CString::new(s).map_err(|_| ArkWebError::NativeError {
+                operation: "OH_NativeArkWeb_LoadData",
+                code: ArkWeb_ErrorCode_ARKWEB_INVALID_PARAM,
+            })
+        };
+        let tag = to_cstr(&self.web_tag)?;
+        let data = to_cstr(data)?;
+        let mime_type = to_cstr(mime_type)?;
+        let encoding = to_cstr(encoding)?;
+        let base_url = base_url.map(to_cstr).transpose()?;
+        let history_url = history_url.map(to_cstr).transpose()?;
+
+        let code = unsafe {
+            ohos_web_sys::OH_NativeArkWeb_LoadData(
+                tag.as_ptr(),
+                data.as_ptr(),
+                mime_type.as_ptr(),
+                encoding.as_ptr(),
+                base_url.as_ref().map_or(std::ptr::null(), |s| s.as_ptr()),
+                history_url
+                    .as_ref()
+                    .map_or(std::ptr::null(), |s| s.as_ptr()),
+            )
+        };
+        if code == ohos_web_sys::ArkWeb_ErrorCode_ARKWEB_SUCCESS {
+            Ok(())
+        } else {
+            Err(ArkWebError::NativeError {
+                operation: "OH_NativeArkWeb_LoadData",
+                code,
+            })
+        }
     }
 }
