@@ -9,14 +9,19 @@ pub struct CommonString {
 
 impl Drop for CommonString {
     fn drop(&mut self) {
-        unsafe {
-            OH_ArkWeb_ReleaseString(self.raw);
+        if !self.raw.is_null() {
+            unsafe {
+                OH_ArkWeb_ReleaseString(self.raw);
+            }
         }
     }
 }
 
 impl From<CommonString> for String {
     fn from(value: CommonString) -> Self {
+        if value.raw.is_null() {
+            return String::new();
+        }
         unsafe {
             let s = std::ffi::CStr::from_ptr(value.raw);
             s.to_string_lossy().to_string()
@@ -31,8 +36,10 @@ pub struct CommonBytes {
 
 impl Drop for CommonBytes {
     fn drop(&mut self) {
-        unsafe {
-            OH_ArkWeb_ReleaseByteArray(self.raw);
+        if !self.raw.is_null() {
+            unsafe {
+                OH_ArkWeb_ReleaseByteArray(self.raw);
+            }
         }
     }
 }
