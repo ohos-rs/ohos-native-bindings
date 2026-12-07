@@ -69,6 +69,8 @@ static CONFIG: Lazy<Vec<Lazy<SysConfig>>> = Lazy::new(|| {
         config::HUKS,
         config::HICOLLIE,
         config::MINDSPORE_LITE,
+        config::HIDEBUG,
+        config::ABILITY_RUNTIME,
     ]
 });
 
