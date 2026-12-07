@@ -28,6 +28,7 @@ pub struct SystemMemInfo {
 }
 
 impl SystemMemInfo {
+    #[inline]
     pub(crate) fn from_raw(raw: sys::HiDebug_SystemMemInfo) -> Result<Self> {
         if raw.totalMem == 0 {
             return Err(HiDebugError::SystemUnavailable(
@@ -62,6 +63,7 @@ pub struct NativeMemInfo {
 }
 
 impl NativeMemInfo {
+    #[inline]
     pub(crate) fn from_raw(raw: sys::HiDebug_NativeMemInfo, op: &'static str) -> Result<Self> {
         if raw.pss == 0 && raw.vss == 0 && raw.rss == 0 {
             return Err(HiDebugError::SystemUnavailable(op));
@@ -88,6 +90,7 @@ pub struct MemoryLimit {
 }
 
 impl MemoryLimit {
+    #[inline]
     pub(crate) fn from_raw(raw: sys::HiDebug_MemoryLimit) -> Result<Self> {
         if raw.rssLimit == 0 && raw.vssLimit == 0 {
             return Err(HiDebugError::SystemUnavailable(
@@ -133,11 +136,6 @@ pub fn system_mem_info() -> Result<SystemMemInfo> {
     // SAFETY: `raw` is a valid writable `HiDebug_SystemMemInfo` out-pointer.
     unsafe { sys::OH_HiDebug_GetSystemMemInfo(&mut raw) };
     SystemMemInfo::from_raw(raw)
-}
-
-/// Alias for [`system_mem_info`].
-pub fn get_system_mem_info() -> Result<SystemMemInfo> {
-    system_mem_info()
 }
 
 /// Queries the current application's native memory statistics in KiB (`OH_HiDebug_GetAppNativeMemInfo`).
@@ -226,31 +224,24 @@ pub fn app_cpu_usage() -> f64 {
     unsafe { sys::OH_HiDebug_GetAppCpuUsage() }
 }
 
-struct ThreadCpuUsageGuard(sys::HiDebug_ThreadCpuUsagePtr);
-
-impl Drop for ThreadCpuUsageGuard {
-    fn drop(&mut self) {
-        if !self.0.is_null() {
-            // SAFETY: `self.0` was allocated by `OH_HiDebug_GetAppThreadCpuUsage`.
-            unsafe { sys::OH_HiDebug_FreeThreadCpuUsage(&mut self.0) };
-        }
-    }
-}
-
 /// Queries CPU usage across all threads of the current application (`OH_HiDebug_GetAppThreadCpuUsage`).
 pub fn app_thread_cpu_usage() -> Vec<ThreadCpuUsage> {
     // SAFETY: `OH_HiDebug_GetAppThreadCpuUsage` returns a linked list head or null.
-    let guard = ThreadCpuUsageGuard(unsafe { sys::OH_HiDebug_GetAppThreadCpuUsage() });
+    let mut head = unsafe { sys::OH_HiDebug_GetAppThreadCpuUsage() };
     let mut result = Vec::new();
-    let mut cursor = guard.0;
+    let mut cursor = head;
     while !cursor.is_null() {
-        // SAFETY: `cursor` is a valid node in the list owned by `guard`.
+        // SAFETY: `cursor` is a valid node in the list returned by `OH_HiDebug_GetAppThreadCpuUsage`.
         let node = unsafe { &*cursor };
         result.push(ThreadCpuUsage {
             thread_id: node.threadId,
             cpu_usage: node.cpuUsage,
         });
         cursor = node.next;
+    }
+    if !head.is_null() {
+        // SAFETY: `head` was allocated by `OH_HiDebug_GetAppThreadCpuUsage`.
+        unsafe { sys::OH_HiDebug_FreeThreadCpuUsage(&mut head) };
     }
     result
 }

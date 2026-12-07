@@ -19,12 +19,11 @@ pub use error::{AbilityRuntimeError, Error, Result};
 
 #[cfg(feature = "api-13")]
 mod app_context {
+    use std::ffi::c_char;
     #[cfg(feature = "api-20")]
     use std::ffi::CString;
-    use std::os::raw::c_char;
 
-    use ohos_ability_runtime_sys as sys;
-    use ohos_ability_runtime_sys::*;
+    use ohos_ability_runtime_sys::{self as sys, *};
     use ohos_enum_derive::EnumFrom;
 
     use super::error::{check_status, AbilityRuntimeError, Result};
@@ -50,16 +49,6 @@ mod app_context {
         Other(u32),
     }
 
-    #[cfg(feature = "api-26")]
-    fn is_buffer_too_small(status: sys::AbilityRuntime_ErrorCode) -> bool {
-        status == sys::AbilityRuntime_ErrorCode_ABILITY_RUNTIME_ERROR_CODE_BUFFER_TOO_SMALL
-    }
-
-    #[cfg(not(feature = "api-26"))]
-    fn is_buffer_too_small(_status: sys::AbilityRuntime_ErrorCode) -> bool {
-        false
-    }
-
     pub(crate) fn read_app_string(
         mut call: impl FnMut(*mut c_char, i32, *mut i32) -> sys::AbilityRuntime_ErrorCode,
     ) -> Result<String> {
@@ -82,9 +71,15 @@ mod app_context {
                     .map_err(|_| AbilityRuntimeError::InvalidUtf8);
             }
 
-            let is_retryable = status
-                == sys::AbilityRuntime_ErrorCode_ABILITY_RUNTIME_ERROR_CODE_PARAM_INVALID
-                || is_buffer_too_small(status);
+            #[cfg(feature = "api-26")]
+            let is_retryable = matches!(
+                status,
+                sys::AbilityRuntime_ErrorCode_ABILITY_RUNTIME_ERROR_CODE_PARAM_INVALID
+                    | sys::AbilityRuntime_ErrorCode_ABILITY_RUNTIME_ERROR_CODE_BUFFER_TOO_SMALL
+            );
+            #[cfg(not(feature = "api-26"))]
+            let is_retryable =
+                status == sys::AbilityRuntime_ErrorCode_ABILITY_RUNTIME_ERROR_CODE_PARAM_INVALID;
             if is_retryable && buf.len() < MAX_CAP {
                 let hinted = usize::try_from(write_len)
                     .ok()
@@ -100,6 +95,7 @@ mod app_context {
     }
 
     /// Safe wrapper namespace for OpenHarmony `ApplicationContext` C APIs (API 13+).
+    #[derive(Debug, Clone, Copy)]
     pub struct ApplicationContext;
 
     impl ApplicationContext {
@@ -250,75 +246,6 @@ mod app_context {
                 )
             })
         }
-    }
-
-    /// Convenience alias for [`ApplicationContext::cache_dir`].
-    pub fn cache_dir() -> Result<String> {
-        ApplicationContext::cache_dir()
-    }
-
-    /// Convenience alias for [`ApplicationContext::bundle_name`].
-    pub fn bundle_name() -> Result<String> {
-        ApplicationContext::bundle_name()
-    }
-
-    /// Convenience alias for [`ApplicationContext::area_mode`].
-    pub fn area_mode() -> Result<AreaMode> {
-        ApplicationContext::area_mode()
-    }
-
-    /// Convenience alias for [`ApplicationContext::temp_dir`].
-    #[cfg(feature = "api-16")]
-    pub fn temp_dir() -> Result<String> {
-        ApplicationContext::temp_dir()
-    }
-
-    /// Convenience alias for [`ApplicationContext::files_dir`].
-    #[cfg(feature = "api-16")]
-    pub fn files_dir() -> Result<String> {
-        ApplicationContext::files_dir()
-    }
-
-    /// Convenience alias for [`ApplicationContext::database_dir`].
-    #[cfg(feature = "api-16")]
-    pub fn database_dir() -> Result<String> {
-        ApplicationContext::database_dir()
-    }
-
-    /// Convenience alias for [`ApplicationContext::preferences_dir`].
-    #[cfg(feature = "api-16")]
-    pub fn preferences_dir() -> Result<String> {
-        ApplicationContext::preferences_dir()
-    }
-
-    /// Convenience alias for [`ApplicationContext::bundle_code_dir`].
-    #[cfg(feature = "api-16")]
-    pub fn bundle_code_dir() -> Result<String> {
-        ApplicationContext::bundle_code_dir()
-    }
-
-    /// Convenience alias for [`ApplicationContext::distributed_files_dir`].
-    #[cfg(feature = "api-16")]
-    pub fn distributed_files_dir() -> Result<String> {
-        ApplicationContext::distributed_files_dir()
-    }
-
-    /// Convenience alias for [`ApplicationContext::cloud_file_dir`].
-    #[cfg(feature = "api-16")]
-    pub fn cloud_file_dir() -> Result<String> {
-        ApplicationContext::cloud_file_dir()
-    }
-
-    /// Convenience alias for [`ApplicationContext::resource_dir`].
-    #[cfg(feature = "api-20")]
-    pub fn resource_dir(module_name: &str) -> Result<String> {
-        ApplicationContext::resource_dir(module_name)
-    }
-
-    /// Convenience alias for [`ApplicationContext::log_file_dir`].
-    #[cfg(feature = "api-22")]
-    pub fn log_file_dir() -> Result<String> {
-        ApplicationContext::log_file_dir()
     }
 
     #[cfg(test)]

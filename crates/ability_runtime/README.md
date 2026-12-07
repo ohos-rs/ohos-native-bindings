@@ -53,18 +53,8 @@ fn read_paths() -> ohos_ability_runtime_binding::Result<()> {
 | `log_file_dir` | `OH_AbilityRuntime_ApplicationContextGetLogFileDir` | `api-22` |
 | `notify_page_changed` | `OH_AbilityRuntime_ApplicationContextNotifyPageChanged` | `api-23` |
 
-Top-level convenience functions (`cache_dir`, `bundle_name`, `area_mode`, `temp_dir`, `files_dir`, `database_dir`, `preferences_dir`, `bundle_code_dir`, `distributed_files_dir`, `cloud_file_dir`, `resource_dir`, `log_file_dir`) are also re-exported at the crate root.
-
 - **Buffer handling**: String getters automatically start at 256 bytes and retry up to 64 KiB on buffer-size errors (`ABILITY_RUNTIME_ERROR_CODE_PARAM_INVALID` / `BUFFER_TOO_SMALL`), returning `AbilityRuntimeError` on genuine parameter or missing-context errors.
 - **Types & errors**: `AreaMode` (`El1`..`El5`), `ErrorCode` (`EnumFrom` for `AbilityRuntime_ErrorCode`), `AbilityRuntimeError` (`Error` alias), and `Result<T>`.
-
-## Host tests
-
-Run the host mock regression suite without an OpenHarmony device:
-
-```shell
-cargo test --offline --manifest-path crates/ability_runtime/tests/host/Cargo.toml --all-features
-```
 
 ## License
 

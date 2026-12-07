@@ -43,21 +43,13 @@ println!(
 ## Coverage
 
 - **System & process memory (KiB)**:
-  - `system_mem_info()` / `get_system_mem_info()` (`OH_HiDebug_GetSystemMemInfo`) -> `SystemMemInfo { total_mem, free_mem, available_mem }`; returns `Err(HiDebugError::SystemUnavailable(_))` when `total_mem == 0`.
+  - `system_mem_info()` (`OH_HiDebug_GetSystemMemInfo`) -> `SystemMemInfo { total_mem, free_mem, available_mem }`; returns `Err(HiDebugError::SystemUnavailable(_))` when `total_mem == 0`.
   - `app_native_mem_info()` (`OH_HiDebug_GetAppNativeMemInfo`) and `#[cfg(feature = "api-20")] app_native_mem_info_with_cache(force_refresh)` (`OH_HiDebug_GetAppNativeMemInfoWithCache`) -> `NativeMemInfo`.
   - `app_memory_limit()` (`OH_HiDebug_GetAppMemoryLimit`) -> `MemoryLimit { rss_limit, vss_limit }`.
   - `#[cfg(feature = "api-14")] graphics_memory()` (`OH_HiDebug_GetGraphicsMemory`) and `#[cfg(feature = "api-21")] graphics_memory_summary(interval_secs)` (`OH_HiDebug_GetGraphicsMemorySummary`).
 - **CPU diagnostics**:
   - `system_cpu_usage()` (`OH_HiDebug_GetSystemCpuUsage`), `app_cpu_usage()` (`OH_HiDebug_GetAppCpuUsage`), and `app_thread_cpu_usage()` (`OH_HiDebug_GetAppThreadCpuUsage` with automatic RAII release via `OH_HiDebug_FreeThreadCpuUsage`).
 - **Errors**: `ErrorCode` (`EnumFrom` for `HiDebug_ErrorCode` with `#[fallback] Other(u32)`), `HiDebugError` (`Error` alias), and `Result<T>`.
-
-## Host tests
-
-Run the host mock regression suite without an OpenHarmony device:
-
-```shell
-cargo test --offline --manifest-path crates/hidebug/tests/host/Cargo.toml --all-features
-```
 
 ## License
 

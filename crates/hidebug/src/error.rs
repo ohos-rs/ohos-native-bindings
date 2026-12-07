@@ -79,6 +79,7 @@ impl ErrorCode {
     }
 
     /// Returns the raw integer code.
+    #[inline]
     pub fn as_raw(self) -> HiDebug_ErrorCode {
         self.into()
     }
@@ -115,6 +116,7 @@ impl HiDebugError {
     }
 
     /// Returns the raw integer error code if this error originated from a native return code.
+    #[inline]
     pub fn raw_code(&self) -> Option<HiDebug_ErrorCode> {
         self.code().map(ErrorCode::as_raw)
     }
@@ -134,6 +136,7 @@ impl Display for HiDebugError {
 impl std::error::Error for HiDebugError {}
 
 #[cfg(any(feature = "api-14", test))]
+#[inline]
 pub(crate) fn check_error(raw: HiDebug_ErrorCode) -> Result<()> {
     let code = ErrorCode::from(raw);
     if code.is_success() {

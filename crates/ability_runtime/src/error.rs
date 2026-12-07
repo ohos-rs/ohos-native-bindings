@@ -96,6 +96,7 @@ impl ErrorCode {
     }
 
     /// Returns the raw integer code.
+    #[inline]
     pub fn as_raw(self) -> AbilityRuntime_ErrorCode {
         self.into()
     }
@@ -143,6 +144,7 @@ impl AbilityRuntimeError {
 
     /// Maps the native error code to [`ErrorCode`] (API 13+).
     #[cfg(feature = "api-13")]
+    #[inline]
     pub fn code(&self) -> Option<ErrorCode> {
         self.raw_code().map(ErrorCode::from)
     }
@@ -163,6 +165,7 @@ impl Display for AbilityRuntimeError {
 impl std::error::Error for AbilityRuntimeError {}
 
 #[cfg(feature = "api-13")]
+#[inline]
 pub(crate) fn check_status(raw: AbilityRuntime_ErrorCode) -> Result<()> {
     if raw == AbilityRuntime_ErrorCode_ABILITY_RUNTIME_ERROR_CODE_NO_ERROR {
         Ok(())

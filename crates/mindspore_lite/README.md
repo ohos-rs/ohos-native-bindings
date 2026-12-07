@@ -10,7 +10,7 @@ This crate wraps the native `mindspore/{context,data_type,format,model,status,te
 cargo add ohos-mindspore-lite-binding
 ```
 
-Enable the `api-N` Cargo feature matching your application's minimum OpenHarmony API level (for example `api-20` for `Model::load_config`, or `api-23` for `DeviceInfo::priority`, `Model::predict_with_config`, and AIPP status codes).
+Enable the `api-N` Cargo feature matching your application's minimum OpenHarmony API level (for example `api-20` for `ModelBuilder::load_config`, or `api-23` for `DeviceInfo::priority`, `Model::predict_with_config`, `Model::predict_with_inputs_and_config`, and AIPP status codes).
 
 ## Usage
 
@@ -39,9 +39,13 @@ let mut cpu = DeviceInfo::cpu()?;
 cpu.set_enable_fp16(true);
 ctx.add_device_info(cpu);
 
-// Load and build a MindIR (.ms) model, populate inputs, and run inference.
-let mut model = Model::new()?;
-model.build_from_file("/data/storage/el1/bundle/entry/resources/resfile/model.ms", ModelType::Mindir, &ctx)?;
+// Load and compile a MindIR (.ms) model, populate inputs, and run inference.
+// `Model::from_file` consumes `ctx` because MindSpore Lite takes ownership of it.
+let mut model = Model::from_file(
+    "/data/storage/el1/bundle/entry/resources/resfile/model.ms",
+    ModelType::Mindir,
+    ctx,
+)?;
 
 let input_bytes = vec![0u8; model.inputs().get(0).map_or(0, |t| t.data_size())];
 if let Some(mut input) = model.inputs_mut().get_mut(0) {
@@ -59,18 +63,10 @@ if let Some(out) = outputs.get(0) {
 ## Coverage
 
 - **Context & DeviceInfo**: `Context` (`new`, `set_thread_num` / `thread_num`, `set_thread_affinity_mode` / `thread_affinity_mode`, `set_thread_affinity_core_list` / `thread_affinity_core_list`, `set_enable_parallel` / `is_parallel_enabled`, `add_device_info`), `DeviceInfo` (`cpu`, `gpu`, `kirin_npu`, `nnrt`, `nnrt_by_name`, `nnrt_by_type`, `set_enable_fp16`, `set_frequency`, `set_device_id`, `set_performance_mode`, `set_priority`, `api-23` `priority`, `add_extension`), and `NnrtDeviceDescs` / `nnrt_device_descs()`. Adding a `DeviceInfo` into a `Context` transfers native ownership so it is destroyed once with the context.
-- **Model**: `Model::new`, `build_from_file`, `build`, `resize`, `resize_with`, `inputs`, `inputs_mut`, `outputs`, `input_by_name`, `input_by_name_mut`, `output_by_name`, `predict`, `predict_with_inputs`, `unsafe predict_with_callbacks`, `api-20` `load_config`, and `api-23` `predict_with_config`.
-- **Tensor**: Owned `Tensor` (`new`, `try_clone`) and model-borrowed `TensorRef<'a>` / `TensorMut<'a>` / `TensorArray<'a>` / `TensorArrayMut<'a>` covering `name`, `data_type`, `shape`, `format`, `element_num`, `data_size`, `data`, `mutable_data`, `copy_from_slice`, and `set_user_data`. Buffers bound via `set_user_data` are retained by the owning `Tensor` or `Model` and released strictly after native destruction.
+- **Model**: `Model::from_file`, `Model::from_buffer`, `Model::builder()` (`ModelBuilder::new`, `api-20` `load_config`, `build_from_file`, `build`), `resize`, `inputs`, `inputs_mut`, `outputs`, `input_by_name`, `input_by_name_mut`, `output_by_name`, `predict`, `predict_with_inputs`, `api-23` `predict_with_config`, and `api-23` `predict_with_inputs_and_config`.
+- **Tensor**: Owned `Tensor` (`new`, `from_vec`, `try_clone`) and model-borrowed `TensorRef<'a>` / `TensorMut<'a>` / `TensorArray<'a>` / `TensorArrayMut<'a>` covering `name`, `data_type`, `shape`, `format`, `element_num`, `data_size`, `data`, `mutable_data`, `copy_from_slice`, and `set_user_data`. Buffers bound via `set_user_data` are retained by the owning `Tensor` or `Model` and released strictly after native destruction.
 - **Status & Enums**: `Status`, `CompCode`, `MindSporeError` (`Error` alias), `Result<T>`, `DataType`, `Format`, `ModelType`, `DeviceType`, `NnrtDeviceType`, `PerformanceMode`, `Priority`, `OptimizationLevel`, `QuantizationType`, `ThreadAffinityMode`, and `NpuFrequency`.
 - **Thread safety**: Owning handles (`Context`, `DeviceInfo`, `NnrtDeviceDescs`, `Model`, `Tensor`) implement `Send` and `!Sync` to allow worker-thread moves while preventing unsynchronized concurrent mutation/execution; borrowed `TensorRef<'a>` and `TensorArray<'a>` are `!Send + !Sync`.
-
-## Host tests
-
-Run the host mock regression suite without an OpenHarmony device:
-
-```shell
-cargo test --offline --manifest-path crates/mindspore_lite/tests/host/Cargo.toml --all-features
-```
 
 ## License
 
