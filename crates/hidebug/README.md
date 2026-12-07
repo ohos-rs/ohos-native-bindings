@@ -49,7 +49,7 @@ println!(
   - `#[cfg(feature = "api-14")] graphics_memory()` (`OH_HiDebug_GetGraphicsMemory`) and `#[cfg(feature = "api-21")] graphics_memory_summary(interval_secs)` (`OH_HiDebug_GetGraphicsMemorySummary`).
 - **CPU diagnostics**:
   - `system_cpu_usage()` (`OH_HiDebug_GetSystemCpuUsage`), `app_cpu_usage()` (`OH_HiDebug_GetAppCpuUsage`), and `app_thread_cpu_usage()` (`OH_HiDebug_GetAppThreadCpuUsage` with automatic RAII release via `OH_HiDebug_FreeThreadCpuUsage`).
-- **Errors**: `ErrorCode` (`EnumFrom` for `HiDebug_ErrorCode` with `#[fallback] Other(u32)`), `HiDebugError` (`Error` alias), and `Result<T>`.
+- **Errors**: `HiDebugError` (`Native(u32)` / `SystemUnavailable(&'static str)`) and `Result<T>` (raw `HiDebug_ErrorCode_*` constants are available under `sys`).
 
 ## License
 

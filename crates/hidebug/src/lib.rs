@@ -11,10 +11,7 @@ pub use ohos_hidebug_sys as sys;
 
 mod error;
 
-pub use error::{Error, ErrorCode, HiDebugError, Result};
-
-#[cfg(feature = "api-14")]
-use error::check_error;
+pub use error::{HiDebugError, Result};
 
 /// System memory statistics in kibibytes (`HiDebug_SystemMemInfo`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -25,22 +22,6 @@ pub struct SystemMemInfo {
     pub free_mem: u32,
     /// System available memory size, in KiB (`availableMem`).
     pub available_mem: u32,
-}
-
-impl SystemMemInfo {
-    #[inline]
-    pub(crate) fn from_raw(raw: sys::HiDebug_SystemMemInfo) -> Result<Self> {
-        if raw.totalMem == 0 {
-            return Err(HiDebugError::SystemUnavailable(
-                "OH_HiDebug_GetSystemMemInfo",
-            ));
-        }
-        Ok(Self {
-            total_mem: raw.totalMem,
-            free_mem: raw.freeMem,
-            available_mem: raw.availableMem,
-        })
-    }
 }
 
 /// Application process native memory statistics in kibibytes (`HiDebug_NativeMemInfo`).
@@ -62,24 +43,6 @@ pub struct NativeMemInfo {
     pub private_clean: u32,
 }
 
-impl NativeMemInfo {
-    #[inline]
-    pub(crate) fn from_raw(raw: sys::HiDebug_NativeMemInfo, op: &'static str) -> Result<Self> {
-        if raw.pss == 0 && raw.vss == 0 && raw.rss == 0 {
-            return Err(HiDebugError::SystemUnavailable(op));
-        }
-        Ok(Self {
-            pss: raw.pss,
-            vss: raw.vss,
-            rss: raw.rss,
-            shared_dirty: raw.sharedDirty,
-            private_dirty: raw.privateDirty,
-            shared_clean: raw.sharedClean,
-            private_clean: raw.privateClean,
-        })
-    }
-}
-
 /// Application process memory limits in kibibytes (`HiDebug_MemoryLimit`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct MemoryLimit {
@@ -87,21 +50,6 @@ pub struct MemoryLimit {
     pub rss_limit: u64,
     /// Limit of virtual memory size, in KiB (`vssLimit`).
     pub vss_limit: u64,
-}
-
-impl MemoryLimit {
-    #[inline]
-    pub(crate) fn from_raw(raw: sys::HiDebug_MemoryLimit) -> Result<Self> {
-        if raw.rssLimit == 0 && raw.vssLimit == 0 {
-            return Err(HiDebugError::SystemUnavailable(
-                "OH_HiDebug_GetAppMemoryLimit",
-            ));
-        }
-        Ok(Self {
-            rss_limit: raw.rssLimit,
-            vss_limit: raw.vssLimit,
-        })
-    }
 }
 
 /// Per-thread CPU usage sample (`HiDebug_ThreadCpuUsage`).
@@ -135,7 +83,16 @@ pub fn system_mem_info() -> Result<SystemMemInfo> {
     };
     // SAFETY: `raw` is a valid writable `HiDebug_SystemMemInfo` out-pointer.
     unsafe { sys::OH_HiDebug_GetSystemMemInfo(&mut raw) };
-    SystemMemInfo::from_raw(raw)
+    if raw.totalMem == 0 {
+        return Err(HiDebugError::SystemUnavailable(
+            "OH_HiDebug_GetSystemMemInfo",
+        ));
+    }
+    Ok(SystemMemInfo {
+        total_mem: raw.totalMem,
+        free_mem: raw.freeMem,
+        available_mem: raw.availableMem,
+    })
 }
 
 /// Queries the current application's native memory statistics in KiB (`OH_HiDebug_GetAppNativeMemInfo`).
@@ -151,7 +108,20 @@ pub fn app_native_mem_info() -> Result<NativeMemInfo> {
     };
     // SAFETY: `raw` is a valid writable `HiDebug_NativeMemInfo` out-pointer.
     unsafe { sys::OH_HiDebug_GetAppNativeMemInfo(&mut raw) };
-    NativeMemInfo::from_raw(raw, "OH_HiDebug_GetAppNativeMemInfo")
+    if raw.pss == 0 && raw.vss == 0 && raw.rss == 0 {
+        return Err(HiDebugError::SystemUnavailable(
+            "OH_HiDebug_GetAppNativeMemInfo",
+        ));
+    }
+    Ok(NativeMemInfo {
+        pss: raw.pss,
+        vss: raw.vss,
+        rss: raw.rss,
+        shared_dirty: raw.sharedDirty,
+        private_dirty: raw.privateDirty,
+        shared_clean: raw.sharedClean,
+        private_clean: raw.privateClean,
+    })
 }
 
 /// Queries the current application's native memory statistics with optional 5-minute cache
@@ -169,7 +139,20 @@ pub fn app_native_mem_info_with_cache(force_refresh: bool) -> Result<NativeMemIn
     };
     // SAFETY: `raw` is a valid writable `HiDebug_NativeMemInfo` out-pointer.
     unsafe { sys::OH_HiDebug_GetAppNativeMemInfoWithCache(&mut raw, force_refresh) };
-    NativeMemInfo::from_raw(raw, "OH_HiDebug_GetAppNativeMemInfoWithCache")
+    if raw.pss == 0 && raw.vss == 0 && raw.rss == 0 {
+        return Err(HiDebugError::SystemUnavailable(
+            "OH_HiDebug_GetAppNativeMemInfoWithCache",
+        ));
+    }
+    Ok(NativeMemInfo {
+        pss: raw.pss,
+        vss: raw.vss,
+        rss: raw.rss,
+        shared_dirty: raw.sharedDirty,
+        private_dirty: raw.privateDirty,
+        shared_clean: raw.sharedClean,
+        private_clean: raw.privateClean,
+    })
 }
 
 /// Queries the current application's memory limits in KiB (`OH_HiDebug_GetAppMemoryLimit`).
@@ -180,7 +163,15 @@ pub fn app_memory_limit() -> Result<MemoryLimit> {
     };
     // SAFETY: `raw` is a valid writable `HiDebug_MemoryLimit` out-pointer.
     unsafe { sys::OH_HiDebug_GetAppMemoryLimit(&mut raw) };
-    MemoryLimit::from_raw(raw)
+    if raw.rssLimit == 0 && raw.vssLimit == 0 {
+        return Err(HiDebugError::SystemUnavailable(
+            "OH_HiDebug_GetAppMemoryLimit",
+        ));
+    }
+    Ok(MemoryLimit {
+        rss_limit: raw.rssLimit,
+        vss_limit: raw.vssLimit,
+    })
 }
 
 /// Queries the application's graphics memory in KiB (`OH_HiDebug_GetGraphicsMemory`, API 14).
@@ -188,7 +179,10 @@ pub fn app_memory_limit() -> Result<MemoryLimit> {
 pub fn graphics_memory() -> Result<u32> {
     let mut value = 0u32;
     // SAFETY: `value` is a valid writable `u32` out-pointer.
-    check_error(unsafe { sys::OH_HiDebug_GetGraphicsMemory(&mut value) })?;
+    let status = unsafe { sys::OH_HiDebug_GetGraphicsMemory(&mut value) };
+    if status != sys::HiDebug_ErrorCode_HIDEBUG_SUCCESS {
+        return Err(HiDebugError::Native(status));
+    }
     Ok(value)
 }
 
@@ -196,8 +190,11 @@ pub fn graphics_memory() -> Result<u32> {
 #[cfg(feature = "api-21")]
 pub fn graphics_memory_summary(interval_secs: u32) -> Result<GraphicsMemorySummary> {
     let mut raw = sys::HiDebug_GraphicsMemorySummary { gl: 0, graph: 0 };
-    // SAFETY: `raw` is a valid writable out-pointer.
-    check_error(unsafe { sys::OH_HiDebug_GetGraphicsMemorySummary(interval_secs, &mut raw) })?;
+    // SAFETY: `raw` is a valid writable `HiDebug_GraphicsMemorySummary` out-pointer.
+    let status = unsafe { sys::OH_HiDebug_GetGraphicsMemorySummary(interval_secs, &mut raw) };
+    if status != sys::HiDebug_ErrorCode_HIDEBUG_SUCCESS {
+        return Err(HiDebugError::Native(status));
+    }
     Ok(GraphicsMemorySummary {
         gl: raw.gl,
         graph: raw.graph,
@@ -226,22 +223,29 @@ pub fn app_cpu_usage() -> f64 {
 
 /// Queries CPU usage across all threads of the current application (`OH_HiDebug_GetAppThreadCpuUsage`).
 pub fn app_thread_cpu_usage() -> Vec<ThreadCpuUsage> {
+    struct ThreadCpuUsageGuard(sys::HiDebug_ThreadCpuUsagePtr);
+
+    impl Drop for ThreadCpuUsageGuard {
+        fn drop(&mut self) {
+            if !self.0.is_null() {
+                // SAFETY: `self.0` was allocated by `OH_HiDebug_GetAppThreadCpuUsage`.
+                unsafe { sys::OH_HiDebug_FreeThreadCpuUsage(&mut self.0) };
+            }
+        }
+    }
+
     // SAFETY: `OH_HiDebug_GetAppThreadCpuUsage` returns a linked list head or null.
-    let mut head = unsafe { sys::OH_HiDebug_GetAppThreadCpuUsage() };
+    let guard = ThreadCpuUsageGuard(unsafe { sys::OH_HiDebug_GetAppThreadCpuUsage() });
     let mut result = Vec::new();
-    let mut cursor = head;
+    let mut cursor = guard.0;
     while !cursor.is_null() {
-        // SAFETY: `cursor` is a valid node in the list returned by `OH_HiDebug_GetAppThreadCpuUsage`.
+        // SAFETY: `cursor` is a valid node in the list owned by `guard`.
         let node = unsafe { &*cursor };
         result.push(ThreadCpuUsage {
             thread_id: node.threadId,
             cpu_usage: node.cpuUsage,
         });
         cursor = node.next;
-    }
-    if !head.is_null() {
-        // SAFETY: `head` was allocated by `OH_HiDebug_GetAppThreadCpuUsage`.
-        unsafe { sys::OH_HiDebug_FreeThreadCpuUsage(&mut head) };
     }
     result
 }
@@ -251,55 +255,13 @@ mod tests {
     use super::*;
 
     #[test]
-    fn rejects_zero_total_system_mem_info() {
-        let err = SystemMemInfo::from_raw(sys::HiDebug_SystemMemInfo {
-            totalMem: 0,
-            freeMem: 128,
-            availableMem: 256,
-        })
-        .unwrap_err();
-        assert_eq!(
-            err,
-            HiDebugError::SystemUnavailable("OH_HiDebug_GetSystemMemInfo")
-        );
+    fn error_code_and_display() {
+        let native = HiDebugError::Native(sys::HiDebug_ErrorCode_HIDEBUG_INVALID_ARGUMENT);
+        assert_eq!(native.code(), Some(401));
+        assert!(native.to_string().contains("401"));
 
-        let ok = SystemMemInfo::from_raw(sys::HiDebug_SystemMemInfo {
-            totalMem: 8_388_608,
-            freeMem: 1_048_576,
-            availableMem: 4_194_304,
-        })
-        .unwrap();
-        assert_eq!(ok.total_mem, 8_388_608);
-        assert_eq!(ok.free_mem, 1_048_576);
-        assert_eq!(ok.available_mem, 4_194_304);
-    }
-
-    #[test]
-    fn rejects_zeroed_native_mem_and_memory_limit() {
-        assert_eq!(
-            NativeMemInfo::from_raw(
-                sys::HiDebug_NativeMemInfo {
-                    pss: 0,
-                    vss: 0,
-                    rss: 0,
-                    sharedDirty: 0,
-                    privateDirty: 0,
-                    sharedClean: 0,
-                    privateClean: 0,
-                },
-                "OH_HiDebug_GetAppNativeMemInfo",
-            )
-            .unwrap_err(),
-            HiDebugError::SystemUnavailable("OH_HiDebug_GetAppNativeMemInfo")
-        );
-
-        assert_eq!(
-            MemoryLimit::from_raw(sys::HiDebug_MemoryLimit {
-                rssLimit: 0,
-                vssLimit: 0,
-            })
-            .unwrap_err(),
-            HiDebugError::SystemUnavailable("OH_HiDebug_GetAppMemoryLimit")
-        );
+        let unavail = HiDebugError::SystemUnavailable("OH_HiDebug_GetSystemMemInfo");
+        assert_eq!(unavail.code(), None);
+        assert!(unavail.to_string().contains("OH_HiDebug_GetSystemMemInfo"));
     }
 }

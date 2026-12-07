@@ -10,7 +10,6 @@ description            = "Safe Rust bindings for OpenHarmony HiDebug system and 
 workspace = true
 
 [dependencies]
-ohos-enum-derive.workspace = true
 ohos-hidebug-sys.workspace = true
 
 [features]

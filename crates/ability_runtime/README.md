@@ -2,7 +2,7 @@
 
 Safe Rust bindings for OpenHarmony **AbilityRuntime** `ApplicationContext` (`libability_runtime.so`).
 
-This crate wraps `AbilityKit/ability_runtime/application_context.h` and `AbilityKit/ability_runtime/ability_runtime_common.h` with automatic output-buffer sizing/retry, interior-NUL validation, and `Result`-based `AbilityRuntime_ErrorCode` mapping. The raw FFI bindings remain accessible via `ohos_ability_runtime_binding::sys`.
+This crate wraps `AbilityKit/ability_runtime/application_context.h` and `AbilityKit/ability_runtime/ability_runtime_common.h` with automatic output-buffer sizing/retry, interior-NUL validation, and `Result`-based error handling. The raw FFI bindings remain accessible via `ohos_ability_runtime_binding::sys`.
 
 ## Install
 
@@ -54,7 +54,7 @@ fn read_paths() -> ohos_ability_runtime_binding::Result<()> {
 | `notify_page_changed` | `OH_AbilityRuntime_ApplicationContextNotifyPageChanged` | `api-23` |
 
 - **Buffer handling**: String getters automatically start at 256 bytes and retry up to 64 KiB on buffer-size errors (`ABILITY_RUNTIME_ERROR_CODE_PARAM_INVALID` / `BUFFER_TOO_SMALL`), returning `AbilityRuntimeError` on genuine parameter or missing-context errors.
-- **Types & errors**: `AreaMode` (`El1`..`El5`), `ErrorCode` (`EnumFrom` for `AbilityRuntime_ErrorCode`), `AbilityRuntimeError` (`Error` alias), and `Result<T>`.
+- **Types & errors**: `AreaMode` (`El1`..`El5`, `Other(u32)`), `AbilityRuntimeError`, and `Result<T>` (raw `AbilityRuntime_ErrorCode_*` constants are available under `sys`).
 
 ## License
 
