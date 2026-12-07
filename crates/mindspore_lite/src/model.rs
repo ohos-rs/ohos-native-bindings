@@ -1,8 +1,9 @@
 use std::cell::Cell;
-use std::ffi::{c_void, CString};
+use std::ffi::c_void;
 use std::fmt;
 use std::marker::PhantomData;
 use std::mem::ManuallyDrop;
+use std::os::unix::ffi::OsStrExt;
 use std::path::Path;
 use std::ptr::NonNull;
 
@@ -12,21 +13,6 @@ use crate::context::Context;
 use crate::status::{check_status, to_cstring, MindSporeError, Result};
 use crate::tensor::{Tensor, TensorArray, TensorArrayMut, TensorMut, TensorRef, UserBufferStore};
 use crate::types::ModelType;
-
-fn path_to_cstring(path: &Path) -> Result<CString> {
-    #[cfg(unix)]
-    {
-        use std::os::unix::ffi::OsStrExt;
-        CString::new(path.as_os_str().as_bytes()).map_err(|_| MindSporeError::InteriorNul)
-    }
-    #[cfg(not(unix))]
-    {
-        let s = path
-            .to_str()
-            .ok_or(MindSporeError::InvalidArgument("non-UTF-8 path"))?;
-        to_cstring(s)
-    }
-}
 
 fn build_shape_infos(
     expected_inputs: usize,
@@ -64,7 +50,7 @@ fn build_shape_infos(
 
 /// Builder for a compiled MindSpore Lite [`Model`] (`OH_AI_ModelHandle`).
 ///
-/// Use [`ModelBuilder`] when you need to call [`ModelBuilder::load_config`] (API 20)
+/// Use [`ModelBuilder`] when you need to call `ModelBuilder::load_config` (API 20)
 /// prior to compiling the model. For the common case without a config file, use
 /// [`Model::from_file`] or [`Model::from_buffer`] directly.
 ///
@@ -101,7 +87,7 @@ impl ModelBuilder {
     /// Loads a model configuration file before building (`OH_AI_ModelLoadConfig`, API 20).
     #[cfg(feature = "api-20")]
     pub fn load_config(&mut self, config_path: impl AsRef<Path>) -> Result<()> {
-        let c_path = path_to_cstring(config_path.as_ref())?;
+        let c_path = to_cstring(config_path.as_ref().as_os_str().as_bytes())?;
         // SAFETY: `self.raw` and `c_path` are valid.
         let status = unsafe { sys::OH_AI_ModelLoadConfig(self.raw.as_ptr(), c_path.as_ptr()) };
         check_status(status)
@@ -117,7 +103,7 @@ impl ModelBuilder {
         model_type: ModelType,
         context: Context,
     ) -> Result<Model> {
-        let c_path = path_to_cstring(model_path.as_ref())?;
+        let c_path = to_cstring(model_path.as_ref().as_os_str().as_bytes())?;
         // SAFETY: `self.raw`, `c_path`, and `context.as_ptr()` are valid handles/strings.
         // `context` is dropped right after this call; `OH_AI_ContextDestroy` safely frees
         // only the wrapper shell if ownership transferred to the model, or the full context
@@ -166,10 +152,12 @@ impl ModelBuilder {
     }
 
     /// Returns the raw `OH_AI_ModelHandle`.
+    #[inline]
     pub fn as_ptr(&self) -> sys::OH_AI_ModelHandle {
         self.raw.as_ptr()
     }
 
+    #[inline]
     fn into_model(self) -> Model {
         let me = ManuallyDrop::new(self);
         Model {
@@ -214,6 +202,7 @@ impl fmt::Debug for Model {
 
 impl Model {
     /// Creates a [`ModelBuilder`] for configuring and compiling a model.
+    #[inline]
     pub fn builder() -> Result<ModelBuilder> {
         ModelBuilder::new()
     }
@@ -456,6 +445,7 @@ impl Model {
     }
 
     /// Returns the raw `OH_AI_ModelHandle`.
+    #[inline]
     pub fn as_ptr(&self) -> sys::OH_AI_ModelHandle {
         self.raw.as_ptr()
     }
@@ -506,11 +496,11 @@ mod tests {
     #[test]
     fn rejects_interior_nul_in_model_path() {
         assert_eq!(
-            path_to_cstring(Path::new("bad\0model.ms")).unwrap_err(),
+            to_cstring(Path::new("bad\0model.ms").as_os_str().as_bytes()).unwrap_err(),
             MindSporeError::InteriorNul
         );
         assert_eq!(
-            path_to_cstring(Path::new("/data/storage/model.ms"))
+            to_cstring(Path::new("/data/storage/model.ms").as_os_str().as_bytes())
                 .unwrap()
                 .to_bytes(),
             b"/data/storage/model.ms"

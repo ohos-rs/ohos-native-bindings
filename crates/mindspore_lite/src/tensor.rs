@@ -41,6 +41,7 @@ pub(crate) struct OwnedUserBuffer {
 unsafe impl Send for OwnedUserBuffer {}
 
 impl OwnedUserBuffer {
+    #[inline]
     pub(crate) fn from_vec(data: Vec<u8>) -> Option<Self> {
         if data.is_empty() {
             return None;
@@ -53,10 +54,12 @@ impl OwnedUserBuffer {
         })
     }
 
+    #[inline]
     pub(crate) fn as_mut_ptr(&self) -> *mut c_void {
         self.ptr.cast::<c_void>()
     }
 
+    #[inline]
     pub(crate) fn len(&self) -> usize {
         self.len
     }
@@ -78,6 +81,7 @@ pub(crate) struct UserBufferStore {
 }
 
 impl UserBufferStore {
+    #[inline]
     pub(crate) fn insert(&mut self, handle: sys::OH_AI_TensorHandle, data: OwnedUserBuffer) {
         let key = handle as usize;
         if let Some((_, slot)) = self.buffers.iter_mut().find(|(k, _)| *k == key) {
@@ -87,6 +91,7 @@ impl UserBufferStore {
         }
     }
 
+    #[inline]
     pub(crate) fn remove(&mut self, handle: sys::OH_AI_TensorHandle) {
         let key = handle as usize;
         if let Some(idx) = self.buffers.iter().position(|(k, _)| *k == key) {
@@ -110,101 +115,15 @@ impl UserBufferStore {
     }
 }
 
-unsafe fn tensor_name<'a>(raw: NonNull<c_void>) -> Option<&'a str> {
-    // SAFETY: caller ensures `raw` is a live `OH_AI_TensorHandle` for `'a`.
-    let ptr = unsafe { sys::OH_AI_TensorGetName(raw.as_ptr()) };
-    if ptr.is_null() {
-        None
-    } else {
-        // SAFETY: `ptr` is a valid NUL-terminated string owned by the tensor for `'a`.
-        unsafe { CStr::from_ptr(ptr) }.to_str().ok()
-    }
-}
-
-unsafe fn tensor_set_name(raw: NonNull<c_void>, name: &str) -> Result<()> {
-    let c_name = to_cstring(name)?;
-    // SAFETY: `raw` and `c_name` are valid.
-    unsafe { sys::OH_AI_TensorSetName(raw.as_ptr(), c_name.as_ptr()) };
-    Ok(())
-}
-
-unsafe fn tensor_data_type(raw: NonNull<c_void>) -> DataType {
-    // SAFETY: `raw` is a valid tensor handle.
-    DataType::from(unsafe { sys::OH_AI_TensorGetDataType(raw.as_ptr()) })
-}
-
-unsafe fn tensor_set_data_type(raw: NonNull<c_void>, data_type: DataType) -> Result<()> {
-    // SAFETY: caller holds exclusive `&mut` access to `raw`.
-    let has_data = !unsafe { sys::OH_AI_TensorGetData(raw.as_ptr()) }.is_null();
-    if has_data {
-        let old_type = unsafe { tensor_data_type(raw) };
-        let old_size = unsafe { tensor_data_size(raw) };
-        unsafe { sys::OH_AI_TensorSetDataType(raw.as_ptr(), data_type.into()) };
-        let new_size = unsafe { tensor_data_size(raw) };
-        if new_size > old_size {
-            unsafe { sys::OH_AI_TensorSetDataType(raw.as_ptr(), old_type.into()) };
-            return Err(MindSporeError::InvalidArgument(
-                "cannot grow tensor data type beyond its existing data buffer",
-            ));
-        }
-    } else {
-        unsafe { sys::OH_AI_TensorSetDataType(raw.as_ptr(), data_type.into()) };
-    }
-    Ok(())
-}
-
-unsafe fn tensor_shape(raw: NonNull<c_void>) -> Vec<i64> {
-    let mut shape_num = 0usize;
-    // SAFETY: `raw` is valid and `shape_num` is a valid out-pointer.
-    let ptr = unsafe { sys::OH_AI_TensorGetShape(raw.as_ptr(), &mut shape_num) };
-    if ptr.is_null() || shape_num == 0 {
-        Vec::new()
-    } else {
-        // SAFETY: `ptr` is valid for `shape_num` `i64` elements immediately after the call.
-        // We copy into an owned `Vec` because MindSpore's `LiteTensorImpl::Shape()` mutates
-        // an internal `mutable` cache vector on every call.
-        unsafe { std::slice::from_raw_parts(ptr, shape_num) }.to_vec()
-    }
-}
-
-unsafe fn tensor_set_shape(raw: NonNull<c_void>, shape: &[i64]) -> Result<()> {
-    validate_tensor_shape(shape)?;
-    // SAFETY: caller holds exclusive `&mut` access to `raw`.
-    let has_data = !unsafe { sys::OH_AI_TensorGetData(raw.as_ptr()) }.is_null();
-    if has_data {
-        let old_shape = unsafe { tensor_shape(raw) };
-        let old_size = unsafe { tensor_data_size(raw) };
-        // SAFETY: `shape.as_ptr()` is always non-null and valid for `shape.len()` elements.
-        unsafe { sys::OH_AI_TensorSetShape(raw.as_ptr(), shape.as_ptr(), shape.len()) };
-        let new_size = unsafe { tensor_data_size(raw) };
-        if new_size > old_size {
-            unsafe {
-                sys::OH_AI_TensorSetShape(raw.as_ptr(), old_shape.as_ptr(), old_shape.len());
-            }
-            return Err(MindSporeError::InvalidArgument(
-                "cannot grow tensor shape beyond its existing data buffer",
-            ));
-        }
-    } else {
-        // SAFETY: `shape.as_ptr()` is always non-null and valid for `shape.len()` elements.
-        unsafe { sys::OH_AI_TensorSetShape(raw.as_ptr(), shape.as_ptr(), shape.len()) };
-    }
-    Ok(())
-}
-
-unsafe fn tensor_format(raw: NonNull<c_void>) -> Format {
-    // SAFETY: `raw` is a valid tensor handle.
-    Format::from(unsafe { sys::OH_AI_TensorGetFormat(raw.as_ptr()) })
-}
-
+#[inline]
 unsafe fn tensor_set_format(raw: NonNull<c_void>, format: Format) -> Result<()> {
     // SAFETY: caller holds exclusive `&mut` access to `raw`.
     let has_data = !unsafe { sys::OH_AI_TensorGetData(raw.as_ptr()) }.is_null();
     if has_data {
-        let old_format = unsafe { tensor_format(raw) };
-        let old_size = unsafe { tensor_data_size(raw) };
+        let old_format = Format::from(unsafe { sys::OH_AI_TensorGetFormat(raw.as_ptr()) });
+        let old_size = unsafe { sys::OH_AI_TensorGetDataSize(raw.as_ptr()) };
         unsafe { sys::OH_AI_TensorSetFormat(raw.as_ptr(), format.into()) };
-        let new_size = unsafe { tensor_data_size(raw) };
+        let new_size = unsafe { sys::OH_AI_TensorGetDataSize(raw.as_ptr()) };
         if new_size > old_size {
             unsafe { sys::OH_AI_TensorSetFormat(raw.as_ptr(), old_format.into()) };
             return Err(MindSporeError::InvalidArgument(
@@ -217,32 +136,7 @@ unsafe fn tensor_set_format(raw: NonNull<c_void>, format: Format) -> Result<()> 
     Ok(())
 }
 
-unsafe fn tensor_element_num(raw: NonNull<c_void>) -> i64 {
-    // SAFETY: `raw` is a valid tensor handle.
-    unsafe { sys::OH_AI_TensorGetElementNum(raw.as_ptr()) }
-}
-
-unsafe fn tensor_data_size(raw: NonNull<c_void>) -> usize {
-    // SAFETY: `raw` is a valid tensor handle.
-    unsafe { sys::OH_AI_TensorGetDataSize(raw.as_ptr()) }
-}
-
-unsafe fn tensor_data<'a>(raw: NonNull<c_void>) -> Option<&'a [u8]> {
-    // SAFETY: `raw` is a valid tensor handle for `'a`.
-    let ptr = unsafe { sys::OH_AI_TensorGetData(raw.as_ptr()) };
-    if ptr.is_null() {
-        return None;
-    }
-    // SAFETY: `raw` is valid.
-    let size = unsafe { tensor_data_size(raw) };
-    if size == 0 {
-        Some(&[])
-    } else {
-        // SAFETY: `ptr` points to at least `size` readable bytes for `'a`.
-        Some(unsafe { std::slice::from_raw_parts(ptr.cast::<u8>(), size) })
-    }
-}
-
+#[inline]
 unsafe fn tensor_mutable_data<'a>(raw: NonNull<c_void>) -> Result<&'a mut [u8]> {
     // SAFETY: caller holds exclusive `&mut` access to the tensor for `'a`.
     let ptr = unsafe { sys::OH_AI_TensorGetMutableData(raw.as_ptr()) };
@@ -250,53 +144,13 @@ unsafe fn tensor_mutable_data<'a>(raw: NonNull<c_void>) -> Result<&'a mut [u8]> 
         return Err(MindSporeError::NullPointer("OH_AI_TensorGetMutableData"));
     }
     // SAFETY: `raw` is valid.
-    let size = unsafe { tensor_data_size(raw) };
+    let size = unsafe { sys::OH_AI_TensorGetDataSize(raw.as_ptr()) };
     if size == 0 {
         Ok(&mut [])
     } else {
         // SAFETY: `ptr` points to at least `size` exclusively mutable bytes for `'a`.
         Ok(unsafe { std::slice::from_raw_parts_mut(ptr.cast::<u8>(), size) })
     }
-}
-
-unsafe fn tensor_copy_from_slice(raw: NonNull<c_void>, src: &[u8]) -> Result<()> {
-    // SAFETY: caller holds exclusive `&mut` access to `raw`.
-    let dst = unsafe { tensor_mutable_data(raw) }?;
-    if dst.len() != src.len() {
-        return Err(MindSporeError::InvalidArgument(
-            "source byte length does not match tensor data size",
-        ));
-    }
-    dst.copy_from_slice(src);
-    Ok(())
-}
-
-unsafe fn tensor_clone(raw: NonNull<c_void>) -> Result<Tensor> {
-    // SAFETY: `raw` is a valid tensor handle.
-    let cloned = NonNull::new(unsafe { sys::OH_AI_TensorClone(raw.as_ptr()) })
-        .ok_or(MindSporeError::NullPointer("OH_AI_TensorClone"))?;
-    Ok(Tensor {
-        raw: cloned,
-        user_data: None,
-        _not_sync: PhantomData,
-    })
-}
-
-unsafe fn tensor_set_user_data_raw(
-    raw: NonNull<c_void>,
-    data: *mut c_void,
-    data_size: usize,
-) -> Result<()> {
-    // SAFETY: caller guarantees `data` remains valid for the lifetime of the tensor.
-    let status = unsafe { sys::OH_AI_TensorSetUserData(raw.as_ptr(), data, data_size) };
-    check_status(status)
-}
-
-unsafe fn tensor_set_data_raw(raw: NonNull<c_void>, data: *mut c_void) {
-    // SAFETY: caller guarantees `data` is either null or an owned buffer compatible with
-    // MindSpore Lite's allocator (`free` / `allocator->Free`) because `OH_AI_TensorSetData`
-    // sets `own_data = true`.
-    unsafe { sys::OH_AI_TensorSetData(raw.as_ptr(), data) };
 }
 
 /// Owned MindSpore Lite tensor (`OH_AI_TensorHandle`).
@@ -387,16 +241,8 @@ impl Tensor {
         })
     }
 
-    /// Deep-clones this tensor (`OH_AI_TensorClone`).
-    ///
-    /// Note: OpenHarmony's `OH_AI_TensorClone` appends `"_duplicate"` to the cloned
-    /// tensor's name.
-    pub fn try_clone(&self) -> Result<Self> {
-        // SAFETY: `self.raw` is valid.
-        unsafe { tensor_clone(self.raw) }
-    }
-
     /// Returns a borrowed immutable view of this tensor.
+    #[inline]
     pub fn as_ref(&self) -> TensorRef<'_> {
         TensorRef {
             raw: self.raw,
@@ -404,22 +250,33 @@ impl Tensor {
         }
     }
 
+    /// Deep-clones this tensor (`OH_AI_TensorClone`).
+    ///
+    /// Note: OpenHarmony's `OH_AI_TensorClone` appends `"_duplicate"` to the cloned
+    /// tensor's name.
+    #[inline]
+    pub fn try_clone(&self) -> Result<Self> {
+        self.as_ref().try_clone()
+    }
+
     /// Returns the tensor name (`OH_AI_TensorGetName`).
+    #[inline]
     pub fn name(&self) -> Option<&str> {
-        // SAFETY: `self.raw` is valid while `&self` is borrowed.
-        unsafe { tensor_name(self.raw) }
+        self.as_ref().name()
     }
 
     /// Sets the tensor name (`OH_AI_TensorSetName`).
     pub fn set_name(&mut self, name: &str) -> Result<()> {
-        // SAFETY: `self.raw` is uniquely borrowed.
-        unsafe { tensor_set_name(self.raw, name) }
+        let c_name = to_cstring(name)?;
+        // SAFETY: `self.raw` and `c_name` are valid.
+        unsafe { sys::OH_AI_TensorSetName(self.raw.as_ptr(), c_name.as_ptr()) };
+        Ok(())
     }
 
     /// Returns the tensor data type (`OH_AI_TensorGetDataType`).
+    #[inline]
     pub fn data_type(&self) -> DataType {
-        // SAFETY: `self.raw` is valid.
-        unsafe { tensor_data_type(self.raw) }
+        self.as_ref().data_type()
     }
 
     /// Sets the tensor data type (`OH_AI_TensorSetDataType`).
@@ -429,13 +286,27 @@ impl Tensor {
     /// existing buffer holds.
     pub fn set_data_type(&mut self, data_type: DataType) -> Result<()> {
         // SAFETY: `self.raw` is uniquely borrowed.
-        unsafe { tensor_set_data_type(self.raw, data_type) }
+        let has_data = !unsafe { sys::OH_AI_TensorGetData(self.raw.as_ptr()) }.is_null();
+        if has_data {
+            let old_type = self.data_type();
+            let old_size = self.data_size();
+            unsafe { sys::OH_AI_TensorSetDataType(self.raw.as_ptr(), data_type.into()) };
+            if self.data_size() > old_size {
+                unsafe { sys::OH_AI_TensorSetDataType(self.raw.as_ptr(), old_type.into()) };
+                return Err(MindSporeError::InvalidArgument(
+                    "cannot grow tensor data type beyond its existing data buffer",
+                ));
+            }
+        } else {
+            unsafe { sys::OH_AI_TensorSetDataType(self.raw.as_ptr(), data_type.into()) };
+        }
+        Ok(())
     }
 
     /// Returns a copy of the tensor shape dimensions (`OH_AI_TensorGetShape`).
+    #[inline]
     pub fn shape(&self) -> Vec<i64> {
-        // SAFETY: `self.raw` is valid.
-        unsafe { tensor_shape(self.raw) }
+        self.as_ref().shape()
     }
 
     /// Sets the tensor shape dimensions (`OH_AI_TensorSetShape`).
@@ -443,43 +314,68 @@ impl Tensor {
     /// Validates MindSpore Lite rank/dimension bounds and refuses to grow the tensor's
     /// byte size beyond an already allocated/bound backing buffer.
     pub fn set_shape(&mut self, shape: &[i64]) -> Result<()> {
+        validate_tensor_shape(shape)?;
         // SAFETY: `self.raw` is uniquely borrowed.
-        unsafe { tensor_set_shape(self.raw, shape) }
+        let has_data = !unsafe { sys::OH_AI_TensorGetData(self.raw.as_ptr()) }.is_null();
+        if has_data {
+            let old_shape = self.shape();
+            let old_size = self.data_size();
+            // SAFETY: `shape.as_ptr()` is always non-null and valid for `shape.len()` elements.
+            unsafe { sys::OH_AI_TensorSetShape(self.raw.as_ptr(), shape.as_ptr(), shape.len()) };
+            if self.data_size() > old_size {
+                unsafe {
+                    sys::OH_AI_TensorSetShape(
+                        self.raw.as_ptr(),
+                        old_shape.as_ptr(),
+                        old_shape.len(),
+                    );
+                }
+                return Err(MindSporeError::InvalidArgument(
+                    "cannot grow tensor shape beyond its existing data buffer",
+                ));
+            }
+        } else {
+            // SAFETY: `shape.as_ptr()` is always non-null and valid for `shape.len()` elements.
+            unsafe { sys::OH_AI_TensorSetShape(self.raw.as_ptr(), shape.as_ptr(), shape.len()) };
+        }
+        Ok(())
     }
 
     /// Returns the tensor memory layout format (`OH_AI_TensorGetFormat`).
+    #[inline]
     pub fn format(&self) -> Format {
-        // SAFETY: `self.raw` is valid.
-        unsafe { tensor_format(self.raw) }
+        self.as_ref().format()
     }
 
     /// Sets the tensor memory layout format (`OH_AI_TensorSetFormat`).
     ///
     /// Refuses to grow the tensor's byte size beyond an already allocated/bound buffer.
+    #[inline]
     pub fn set_format(&mut self, format: Format) -> Result<()> {
         // SAFETY: `self.raw` is uniquely borrowed.
         unsafe { tensor_set_format(self.raw, format) }
     }
 
     /// Returns the total element count (`OH_AI_TensorGetElementNum`).
+    #[inline]
     pub fn element_num(&self) -> i64 {
-        // SAFETY: `self.raw` is valid.
-        unsafe { tensor_element_num(self.raw) }
+        self.as_ref().element_num()
     }
 
     /// Returns the byte length of tensor data (`OH_AI_TensorGetDataSize`).
+    #[inline]
     pub fn data_size(&self) -> usize {
-        // SAFETY: `self.raw` is valid.
-        unsafe { tensor_data_size(self.raw) }
+        self.as_ref().data_size()
     }
 
     /// Returns an immutable byte slice if tensor data is currently allocated (`OH_AI_TensorGetData`).
+    #[inline]
     pub fn data(&self) -> Option<&[u8]> {
-        // SAFETY: `self.raw` is valid while `&self` is borrowed.
-        unsafe { tensor_data(self.raw) }
+        self.as_ref().data()
     }
 
     /// Returns a mutable byte slice to the tensor data, allocating internal storage if empty (`OH_AI_TensorGetMutableData`).
+    #[inline]
     pub fn mutable_data(&mut self) -> Result<&mut [u8]> {
         // SAFETY: `self.raw` is uniquely borrowed.
         unsafe { tensor_mutable_data(self.raw) }
@@ -487,8 +383,14 @@ impl Tensor {
 
     /// Copies `src` into the tensor's mutable data buffer after verifying exact byte length.
     pub fn copy_from_slice(&mut self, src: &[u8]) -> Result<()> {
-        // SAFETY: `self.raw` is uniquely borrowed.
-        unsafe { tensor_copy_from_slice(self.raw, src) }
+        let dst = self.mutable_data()?;
+        if dst.len() != src.len() {
+            return Err(MindSporeError::InvalidArgument(
+                "source byte length does not match tensor data size",
+            ));
+        }
+        dst.copy_from_slice(src);
+        Ok(())
     }
 
     /// Binds a user-owned byte buffer as this tensor's backing storage (`OH_AI_TensorSetUserData`).
@@ -510,7 +412,7 @@ impl Tensor {
             None => (std::ptr::null_mut(), 0),
         };
         // SAFETY: `self.raw` is uniquely borrowed and `owned` stays alive until after drop.
-        unsafe { tensor_set_user_data_raw(self.raw, ptr, len) }?;
+        check_status(unsafe { sys::OH_AI_TensorSetUserData(self.raw.as_ptr(), ptr, len) })?;
         self.user_data = owned;
         Ok(())
     }
@@ -522,7 +424,7 @@ impl Tensor {
     /// `self.data_size()`) and outlives this tensor (or until replaced).
     pub unsafe fn set_user_data_raw(&mut self, data: *mut c_void, data_size: usize) -> Result<()> {
         // SAFETY: caller upholds the pointer lifetime contract.
-        unsafe { tensor_set_user_data_raw(self.raw, data, data_size) }?;
+        check_status(unsafe { sys::OH_AI_TensorSetUserData(self.raw.as_ptr(), data, data_size) })?;
         self.user_data = None;
         Ok(())
     }
@@ -538,11 +440,12 @@ impl Tensor {
     /// free it afterwards.
     pub unsafe fn set_data_raw(&mut self, data: *mut c_void) {
         // SAFETY: caller upholds the ownership and allocator contract.
-        unsafe { tensor_set_data_raw(self.raw, data) };
+        unsafe { sys::OH_AI_TensorSetData(self.raw.as_ptr(), data) };
         self.user_data = None;
     }
 
     /// Returns the raw `OH_AI_TensorHandle`.
+    #[inline]
     pub fn as_ptr(&self) -> sys::OH_AI_TensorHandle {
         self.raw.as_ptr()
     }
@@ -572,6 +475,7 @@ impl fmt::Debug for TensorRef<'_> {
 }
 
 impl<'a> TensorRef<'a> {
+    #[inline]
     pub(crate) unsafe fn from_raw(raw: NonNull<c_void>) -> Self {
         Self {
             raw,
@@ -585,52 +489,88 @@ impl<'a> TensorRef<'a> {
     /// tensor's name.
     pub fn try_clone(&self) -> Result<Tensor> {
         // SAFETY: `self.raw` is valid for `'a`.
-        unsafe { tensor_clone(self.raw) }
+        let cloned = NonNull::new(unsafe { sys::OH_AI_TensorClone(self.raw.as_ptr()) })
+            .ok_or(MindSporeError::NullPointer("OH_AI_TensorClone"))?;
+        Ok(Tensor {
+            raw: cloned,
+            user_data: None,
+            _not_sync: PhantomData,
+        })
     }
 
     /// Returns the tensor name (`OH_AI_TensorGetName`).
     pub fn name(&self) -> Option<&'a str> {
         // SAFETY: `self.raw` is valid for `'a`.
-        unsafe { tensor_name(self.raw) }
+        let ptr = unsafe { sys::OH_AI_TensorGetName(self.raw.as_ptr()) };
+        if ptr.is_null() {
+            None
+        } else {
+            // SAFETY: `ptr` is a valid NUL-terminated string owned by the tensor for `'a`.
+            unsafe { CStr::from_ptr(ptr) }.to_str().ok()
+        }
     }
 
     /// Returns the tensor data type (`OH_AI_TensorGetDataType`).
+    #[inline]
     pub fn data_type(&self) -> DataType {
         // SAFETY: `self.raw` is valid for `'a`.
-        unsafe { tensor_data_type(self.raw) }
+        DataType::from(unsafe { sys::OH_AI_TensorGetDataType(self.raw.as_ptr()) })
     }
 
     /// Returns a copy of the tensor shape dimensions (`OH_AI_TensorGetShape`).
     pub fn shape(&self) -> Vec<i64> {
-        // SAFETY: `self.raw` is valid for `'a`.
-        unsafe { tensor_shape(self.raw) }
+        let mut shape_num = 0usize;
+        // SAFETY: `self.raw` is valid for `'a` and `shape_num` is a valid out-pointer.
+        let ptr = unsafe { sys::OH_AI_TensorGetShape(self.raw.as_ptr(), &mut shape_num) };
+        if ptr.is_null() || shape_num == 0 {
+            Vec::new()
+        } else {
+            // SAFETY: `ptr` is valid for `shape_num` `i64` elements immediately after the call.
+            // We copy into an owned `Vec` because MindSpore's `LiteTensorImpl::Shape()` mutates
+            // an internal `mutable` cache vector on every call.
+            unsafe { std::slice::from_raw_parts(ptr, shape_num) }.to_vec()
+        }
     }
 
     /// Returns the tensor memory layout format (`OH_AI_TensorGetFormat`).
+    #[inline]
     pub fn format(&self) -> Format {
         // SAFETY: `self.raw` is valid for `'a`.
-        unsafe { tensor_format(self.raw) }
+        Format::from(unsafe { sys::OH_AI_TensorGetFormat(self.raw.as_ptr()) })
     }
 
     /// Returns the total element count (`OH_AI_TensorGetElementNum`).
+    #[inline]
     pub fn element_num(&self) -> i64 {
         // SAFETY: `self.raw` is valid for `'a`.
-        unsafe { tensor_element_num(self.raw) }
+        unsafe { sys::OH_AI_TensorGetElementNum(self.raw.as_ptr()) }
     }
 
     /// Returns the byte length of tensor data (`OH_AI_TensorGetDataSize`).
+    #[inline]
     pub fn data_size(&self) -> usize {
         // SAFETY: `self.raw` is valid for `'a`.
-        unsafe { tensor_data_size(self.raw) }
+        unsafe { sys::OH_AI_TensorGetDataSize(self.raw.as_ptr()) }
     }
 
     /// Returns an immutable byte slice if tensor data is allocated (`OH_AI_TensorGetData`).
     pub fn data(&self) -> Option<&'a [u8]> {
         // SAFETY: `self.raw` is valid for `'a`.
-        unsafe { tensor_data(self.raw) }
+        let ptr = unsafe { sys::OH_AI_TensorGetData(self.raw.as_ptr()) };
+        if ptr.is_null() {
+            return None;
+        }
+        let size = self.data_size();
+        if size == 0 {
+            Some(&[])
+        } else {
+            // SAFETY: `ptr` points to at least `size` readable bytes for `'a`.
+            Some(unsafe { std::slice::from_raw_parts(ptr.cast::<u8>(), size) })
+        }
     }
 
     /// Returns the raw `OH_AI_TensorHandle`.
+    #[inline]
     pub fn as_ptr(&self) -> sys::OH_AI_TensorHandle {
         self.raw.as_ptr()
     }
@@ -654,6 +594,7 @@ impl fmt::Debug for TensorMut<'_> {
 }
 
 impl<'a> TensorMut<'a> {
+    #[inline]
     pub(crate) unsafe fn from_raw(
         raw: NonNull<c_void>,
         user_buffers: &'a mut UserBufferStore,
@@ -666,6 +607,7 @@ impl<'a> TensorMut<'a> {
     }
 
     /// Returns an immutable view tied to this borrow.
+    #[inline]
     pub fn as_ref(&self) -> TensorRef<'_> {
         TensorRef {
             raw: self.raw,
@@ -677,68 +619,72 @@ impl<'a> TensorMut<'a> {
     ///
     /// Note: OpenHarmony's `OH_AI_TensorClone` appends `"_duplicate"` to the cloned
     /// tensor's name.
+    #[inline]
     pub fn try_clone(&self) -> Result<Tensor> {
-        // SAFETY: `self.raw` is valid.
-        unsafe { tensor_clone(self.raw) }
+        self.as_ref().try_clone()
     }
 
     /// Returns the tensor name (`OH_AI_TensorGetName`).
+    #[inline]
     pub fn name(&self) -> Option<&str> {
-        // SAFETY: `self.raw` is valid while `&self` is borrowed.
-        unsafe { tensor_name(self.raw) }
+        self.as_ref().name()
     }
 
     /// Sets the tensor name (`OH_AI_TensorSetName`).
     pub fn set_name(&mut self, name: &str) -> Result<()> {
-        // SAFETY: `self.raw` is uniquely borrowed.
-        unsafe { tensor_set_name(self.raw, name) }
+        let c_name = to_cstring(name)?;
+        // SAFETY: `self.raw` and `c_name` are valid.
+        unsafe { sys::OH_AI_TensorSetName(self.raw.as_ptr(), c_name.as_ptr()) };
+        Ok(())
     }
 
     /// Returns the tensor data type (`OH_AI_TensorGetDataType`).
+    #[inline]
     pub fn data_type(&self) -> DataType {
-        // SAFETY: `self.raw` is valid.
-        unsafe { tensor_data_type(self.raw) }
+        self.as_ref().data_type()
     }
 
     /// Returns a copy of the tensor shape dimensions (`OH_AI_TensorGetShape`).
+    #[inline]
     pub fn shape(&self) -> Vec<i64> {
-        // SAFETY: `self.raw` is valid.
-        unsafe { tensor_shape(self.raw) }
+        self.as_ref().shape()
     }
 
     /// Returns the tensor memory layout format (`OH_AI_TensorGetFormat`).
+    #[inline]
     pub fn format(&self) -> Format {
-        // SAFETY: `self.raw` is valid.
-        unsafe { tensor_format(self.raw) }
+        self.as_ref().format()
     }
 
     /// Sets the tensor memory layout format (`OH_AI_TensorSetFormat`).
     ///
     /// Refuses to grow the tensor's byte size beyond an already allocated/bound buffer.
+    #[inline]
     pub fn set_format(&mut self, format: Format) -> Result<()> {
         // SAFETY: `self.raw` is uniquely borrowed.
         unsafe { tensor_set_format(self.raw, format) }
     }
 
     /// Returns the total element count (`OH_AI_TensorGetElementNum`).
+    #[inline]
     pub fn element_num(&self) -> i64 {
-        // SAFETY: `self.raw` is valid.
-        unsafe { tensor_element_num(self.raw) }
+        self.as_ref().element_num()
     }
 
     /// Returns the byte length of tensor data (`OH_AI_TensorGetDataSize`).
+    #[inline]
     pub fn data_size(&self) -> usize {
-        // SAFETY: `self.raw` is valid.
-        unsafe { tensor_data_size(self.raw) }
+        self.as_ref().data_size()
     }
 
     /// Returns an immutable byte slice if tensor data is allocated (`OH_AI_TensorGetData`).
+    #[inline]
     pub fn data(&self) -> Option<&[u8]> {
-        // SAFETY: `self.raw` is valid while `&self` is borrowed.
-        unsafe { tensor_data(self.raw) }
+        self.as_ref().data()
     }
 
     /// Returns a mutable byte slice to the tensor data (`OH_AI_TensorGetMutableData`).
+    #[inline]
     pub fn mutable_data(&mut self) -> Result<&mut [u8]> {
         // SAFETY: `self.raw` is uniquely borrowed.
         unsafe { tensor_mutable_data(self.raw) }
@@ -746,8 +692,14 @@ impl<'a> TensorMut<'a> {
 
     /// Copies `src` into the tensor's mutable data buffer after verifying exact byte length.
     pub fn copy_from_slice(&mut self, src: &[u8]) -> Result<()> {
-        // SAFETY: `self.raw` is uniquely borrowed.
-        unsafe { tensor_copy_from_slice(self.raw, src) }
+        let dst = self.mutable_data()?;
+        if dst.len() != src.len() {
+            return Err(MindSporeError::InvalidArgument(
+                "source byte length does not match tensor data size",
+            ));
+        }
+        dst.copy_from_slice(src);
+        Ok(())
     }
 
     /// Binds a user-owned byte buffer as this tensor's backing storage (`OH_AI_TensorSetUserData`).
@@ -767,7 +719,7 @@ impl<'a> TensorMut<'a> {
             None => (std::ptr::null_mut(), 0),
         };
         // SAFETY: `self.raw` is valid and `owned` is kept alive by `self.user_buffers`.
-        unsafe { tensor_set_user_data_raw(self.raw, ptr, len) }?;
+        check_status(unsafe { sys::OH_AI_TensorSetUserData(self.raw.as_ptr(), ptr, len) })?;
         match owned {
             Some(buf) => self.user_buffers.insert(self.raw.as_ptr(), buf),
             None => self.user_buffers.remove(self.raw.as_ptr()),
@@ -782,7 +734,7 @@ impl<'a> TensorMut<'a> {
     /// `self.data_size()`) and outlives the owning [`Model`](crate::Model) (or until replaced).
     pub unsafe fn set_user_data_raw(&mut self, data: *mut c_void, data_size: usize) -> Result<()> {
         // SAFETY: caller upholds the pointer lifetime contract.
-        unsafe { tensor_set_user_data_raw(self.raw, data, data_size) }?;
+        check_status(unsafe { sys::OH_AI_TensorSetUserData(self.raw.as_ptr(), data, data_size) })?;
         self.user_buffers.remove(self.raw.as_ptr());
         Ok(())
     }
@@ -798,11 +750,12 @@ impl<'a> TensorMut<'a> {
     /// free it afterwards.
     pub unsafe fn set_data_raw(&mut self, data: *mut c_void) {
         // SAFETY: caller upholds the ownership and allocator contract.
-        unsafe { tensor_set_data_raw(self.raw, data) };
+        unsafe { sys::OH_AI_TensorSetData(self.raw.as_ptr(), data) };
         self.user_buffers.remove(self.raw.as_ptr());
     }
 
     /// Returns the raw `OH_AI_TensorHandle`.
+    #[inline]
     pub fn as_ptr(&self) -> sys::OH_AI_TensorHandle {
         self.raw.as_ptr()
     }
@@ -823,6 +776,7 @@ impl fmt::Debug for TensorArray<'_> {
 }
 
 impl<'a> TensorArray<'a> {
+    #[inline]
     pub(crate) unsafe fn from_raw(raw: sys::OH_AI_TensorHandleArray) -> Self {
         let handles = if raw.handle_list.is_null() || raw.handle_num == 0 {
             &[]
@@ -837,11 +791,13 @@ impl<'a> TensorArray<'a> {
     }
 
     /// Returns the number of tensors in this array.
+    #[inline]
     pub const fn len(&self) -> usize {
         self.handles.len()
     }
 
     /// Returns `true` when the array has no tensors.
+    #[inline]
     pub const fn is_empty(&self) -> bool {
         self.handles.is_empty()
     }
@@ -877,6 +833,7 @@ impl fmt::Debug for TensorArrayMut<'_> {
 }
 
 impl<'a> TensorArrayMut<'a> {
+    #[inline]
     pub(crate) unsafe fn from_raw(
         raw: sys::OH_AI_TensorHandleArray,
         user_buffers: &'a mut UserBufferStore,
@@ -895,11 +852,13 @@ impl<'a> TensorArrayMut<'a> {
     }
 
     /// Returns the number of tensors in this array.
+    #[inline]
     pub const fn len(&self) -> usize {
         self.handles.len()
     }
 
     /// Returns `true` when the array has no tensors.
+    #[inline]
     pub const fn is_empty(&self) -> bool {
         self.handles.is_empty()
     }

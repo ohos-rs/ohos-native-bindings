@@ -59,16 +59,19 @@ impl Status {
     }
 
     /// Returns the raw `OH_AI_Status` integer value.
+    #[inline]
     pub fn as_raw(self) -> OH_AI_Status {
         self.into()
     }
 
     /// Returns the component code encoded in this status.
+    #[inline]
     pub fn component_code(self) -> CompCode {
         CompCode::from(self.as_raw() & 0xF000_0000)
     }
 
     /// Converts [`Status::Success`] into `Ok(())` and any failure status into `Err(MindSporeError::Status(self))`.
+    #[inline]
     pub fn into_result(self) -> Result<()> {
         if self.is_success() {
             Ok(())
@@ -171,12 +174,14 @@ impl Display for MindSporeError {
 
 impl std::error::Error for MindSporeError {}
 
+#[inline]
 pub(crate) fn check_status(raw: OH_AI_Status) -> Result<()> {
     Status::from(raw).into_result()
 }
 
-pub(crate) fn to_cstring(value: &str) -> Result<CString> {
-    CString::new(value).map_err(|_| MindSporeError::InteriorNul)
+#[inline]
+pub(crate) fn to_cstring(value: impl AsRef<[u8]>) -> Result<CString> {
+    CString::new(value.as_ref()).map_err(|_| MindSporeError::InteriorNul)
 }
 
 #[cfg(test)]
