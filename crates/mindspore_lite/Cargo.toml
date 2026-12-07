@@ -1,0 +1,32 @@
+[package]
+name                   = "ohos-mindspore-lite-binding"
+version                = "0.1.0"
+edition.workspace      = true
+rust-version.workspace = true
+license                = "MIT OR Apache-2.0"
+description            = "Safe Rust bindings for OpenHarmony MindSpore Lite Kit"
+
+[lints]
+workspace = true
+
+[dependencies]
+libc.workspace                    = true
+ohos-enum-derive.workspace        = true
+ohos-mindspore-lite-sys.workspace = true
+
+[features]
+default = []
+api-13  = ["ohos-mindspore-lite-sys/api-13"]
+api-14  = ["api-13", "ohos-mindspore-lite-sys/api-14"]
+api-15  = ["api-14", "ohos-mindspore-lite-sys/api-15"]
+api-16  = ["api-15", "ohos-mindspore-lite-sys/api-16"]
+api-17  = ["api-16", "ohos-mindspore-lite-sys/api-17"]
+api-18  = ["api-17", "ohos-mindspore-lite-sys/api-18"]
+api-19  = ["api-18", "ohos-mindspore-lite-sys/api-19"]
+api-20  = ["api-19", "ohos-mindspore-lite-sys/api-20"]
+api-21  = ["api-20", "ohos-mindspore-lite-sys/api-21"]
+api-22  = ["api-21", "ohos-mindspore-lite-sys/api-22"]
+api-23  = ["api-22", "ohos-mindspore-lite-sys/api-23"]
+api-24  = ["api-23", "ohos-mindspore-lite-sys/api-24"]
+api-25  = ["api-24", "ohos-mindspore-lite-sys/api-25"]
+api-26  = ["api-25", "ohos-mindspore-lite-sys/api-26"]
