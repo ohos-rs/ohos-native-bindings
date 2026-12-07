@@ -8,10 +8,12 @@ use ohos_avplayer_sys as sys;
 use ohos_avplayer_sys::*;
 use ohos_enum_derive::EnumFrom;
 use std::{
+    borrow::Cow,
     cell::Cell,
-    ffi::{c_void, CStr},
+    ffi::{c_char, c_void, CStr},
     marker::PhantomData,
     os::fd::{AsFd, AsRawFd, BorrowedFd, OwnedFd},
+    panic::{catch_unwind, AssertUnwindSafe},
     ptr::NonNull,
 };
 
@@ -194,6 +196,53 @@ pub enum MediaType {
     Auxiliary,
 }
 
+type BoxedInfoCallback = Box<dyn Fn(InfoType, Option<InfoRef<'_>>) + Send + Sync + 'static>;
+type BoxedErrorCallback = Box<dyn Fn(i32, &str) + Send + Sync + 'static>;
+
+unsafe extern "C" fn info_trampoline(
+    _player: *mut RawPlayer,
+    info_type: InfoType,
+    info_body: *mut RawFormat,
+    user_data: *mut c_void,
+) {
+    if user_data.is_null() {
+        return;
+    }
+    // SAFETY: `user_data` was created via `Box::into_raw(Box::new(BoxedInfoCallback))`
+    // in `AvPlayer::on_info` and remains alive until replaced or cleared after
+    // native callback delivery drains.
+    let callback = unsafe { &*(user_data as *const BoxedInfoCallback) };
+    // SAFETY: `info_body` is borrowed only for the duration of this callback.
+    let info = unsafe { InfoRef::from_raw(info_body) };
+    if catch_unwind(AssertUnwindSafe(|| callback(info_type, info))).is_err() {
+        log::error!("AVPlayer info callback panicked");
+    }
+}
+
+unsafe extern "C" fn error_trampoline(
+    _player: *mut RawPlayer,
+    error_code: i32,
+    error_msg: *const c_char,
+    user_data: *mut c_void,
+) {
+    if user_data.is_null() {
+        return;
+    }
+    // SAFETY: `user_data` was created via `Box::into_raw(Box::new(BoxedErrorCallback))`
+    // in `AvPlayer::on_error` and remains alive until replaced or cleared after
+    // native callback delivery drains.
+    let callback = unsafe { &*(user_data as *const BoxedErrorCallback) };
+    let msg: Cow<'_, str> = if error_msg.is_null() {
+        Cow::Borrowed("")
+    } else {
+        // SAFETY: native supplies a NUL-terminated string valid for this callback.
+        unsafe { CStr::from_ptr(error_msg) }.to_string_lossy()
+    };
+    if catch_unwind(AssertUnwindSafe(|| callback(error_code, msg.as_ref()))).is_err() {
+        log::error!("AVPlayer error callback panicked");
+    }
+}
+
 /// A uniquely owned player. Moving it to a media worker is supported; concurrent
 /// operations are forbidden. Its borrowed native video window must outlive close.
 pub struct AvPlayer {
@@ -202,10 +251,13 @@ pub struct AvPlayer {
     close_failed: Option<Error>,
     info_registered: bool,
     error_registered: bool,
+    info_closure: Option<NonNull<BoxedInfoCallback>>,
+    error_closure: Option<NonNull<BoxedErrorCallback>>,
     _not_sync: PhantomData<Cell<()>>,
 }
-// SAFETY: the native player supports serialized calls across threads; mutable
-// methods and !Sync prohibit overlapping operations through this owner.
+// SAFETY: the native player supports serialized calls across threads, owned
+// callback closures are `Send + Sync + 'static`, and mutable methods plus `!Sync`
+// prohibit overlapping operations through this owner.
 unsafe impl Send for AvPlayer {}
 impl AvPlayer {
     /// Creates a native player (API 11).
@@ -218,6 +270,8 @@ impl AvPlayer {
             close_failed: None,
             info_registered: false,
             error_registered: false,
+            info_closure: None,
+            error_closure: None,
             _not_sync: PhantomData,
         })
     }
@@ -270,6 +324,83 @@ impl AvPlayer {
             sys::OH_AVPlayer_SetVideoSurface(self.raw()?, window.as_ptr().cast())
         })
     }
+    /// Registers a safe info callback closure (API 12).
+    ///
+    /// Replaces any previously registered info callback and drops the prior
+    /// owned closure after native delivery drains. Clear with
+    /// [`Self::clear_callbacks`] or drop the player to release it.
+    ///
+    /// [`InfoRef`] is borrowed only for the callback invocation. Do not call
+    /// [`AvPlayer`] APIs synchronously from inside the callback: native
+    /// registration and delivery hold the same callback mutex. Panics inside
+    /// the callback are caught and logged rather than unwinding across FFI.
+    pub fn on_info<F>(&mut self, callback: F) -> Result<(), Error>
+    where
+        F: Fn(InfoType, Option<InfoRef<'_>>) + Send + Sync + 'static,
+    {
+        let raw = self.raw()?;
+        let boxed_ptr = Box::into_raw(Box::new(Box::new(callback) as BoxedInfoCallback));
+        // SAFETY: `Box::into_raw` always returns a non-null pointer.
+        let boxed = unsafe { NonNull::new_unchecked(boxed_ptr) };
+        // Retain the potential registration after any failed install; only a
+        // successful native clear proves that userdata can be reclaimed.
+        self.info_registered = true;
+        // SAFETY: `boxed` remains alive and synchronized until replaced or
+        // cleared after native callback delivery drains.
+        if let Err(error) = check("info callback", unsafe {
+            sys::OH_AVPlayer_SetOnInfoCallback(raw, Some(info_trampoline), boxed.as_ptr().cast())
+        }) {
+            // Conservatively retain `boxed` if no prior closure was stored so a
+            // subsequent `clear_callbacks()` can still reclaim it; if a prior
+            // closure exists, retain it as well rather than risking UAF.
+            if self.info_closure.is_none() {
+                self.info_closure = Some(boxed);
+            }
+            return Err(error);
+        }
+        if let Some(previous) = self.info_closure.replace(boxed) {
+            // SAFETY: native replacement drained prior info callback delivery.
+            unsafe { drop(Box::from_raw(previous.as_ptr())) };
+        }
+        Ok(())
+    }
+    /// Registers a safe error callback closure (API 12).
+    ///
+    /// Replaces any previously registered error callback and drops the prior
+    /// owned closure after native delivery drains. Clear with
+    /// [`Self::clear_callbacks`] or drop the player to release it.
+    ///
+    /// The message slice is borrowed only for the callback invocation (invalid
+    /// UTF-8 is converted lossily, and a null native pointer yields `""`). Do
+    /// not call [`AvPlayer`] APIs synchronously from inside the callback:
+    /// native registration and delivery hold the same callback mutex. Panics
+    /// inside the callback are caught and logged rather than unwinding across
+    /// FFI.
+    pub fn on_error<F>(&mut self, callback: F) -> Result<(), Error>
+    where
+        F: Fn(i32, &str) + Send + Sync + 'static,
+    {
+        let raw = self.raw()?;
+        let boxed_ptr = Box::into_raw(Box::new(Box::new(callback) as BoxedErrorCallback));
+        // SAFETY: `Box::into_raw` always returns a non-null pointer.
+        let boxed = unsafe { NonNull::new_unchecked(boxed_ptr) };
+        self.error_registered = true;
+        // SAFETY: `boxed` remains alive and synchronized until replaced or
+        // cleared after native callback delivery drains.
+        if let Err(error) = check("error callback", unsafe {
+            sys::OH_AVPlayer_SetOnErrorCallback(raw, Some(error_trampoline), boxed.as_ptr().cast())
+        }) {
+            if self.error_closure.is_none() {
+                self.error_closure = Some(boxed);
+            }
+            return Err(error);
+        }
+        if let Some(previous) = self.error_closure.replace(boxed) {
+            // SAFETY: native replacement drained prior error callback delivery.
+            unsafe { drop(Box::from_raw(previous.as_ptr())) };
+        }
+        Ok(())
+    }
     /// Registers a native info callback (API 12).
     ///
     /// # Safety
@@ -294,6 +425,10 @@ impl AvPlayer {
             sys::OH_AVPlayer_SetOnInfoCallback(raw, callback, userdata)
         })?;
         self.info_registered = callback.is_some();
+        if let Some(previous) = self.info_closure.take() {
+            // SAFETY: native clear/replacement drained prior info callback delivery.
+            unsafe { drop(Box::from_raw(previous.as_ptr())) };
+        }
         Ok(())
     }
     /// Registers an error callback with the same contract as `set_info_callback`.
@@ -315,6 +450,10 @@ impl AvPlayer {
             sys::OH_AVPlayer_SetOnErrorCallback(raw, callback, userdata)
         })?;
         self.error_registered = callback.is_some();
+        if let Some(previous) = self.error_closure.take() {
+            // SAFETY: native clear/replacement drained prior error callback delivery.
+            unsafe { drop(Box::from_raw(previous.as_ptr())) };
+        }
         Ok(())
     }
     /// Clears both callbacks. Success waits for prior native info/error delivery
@@ -646,5 +785,117 @@ impl<'callback> InfoRef<'callback> {
         // SAFETY: metadata/key remain live for this synchronous scalar copy.
         unsafe { sys::OH_AVFormat_GetLongValue(self.raw.as_ptr(), key, &mut value) }
             .then_some(value)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::{
+        ffi::CString,
+        ptr::null_mut,
+        sync::{
+            atomic::{AtomicUsize, Ordering},
+            Arc, Mutex,
+        },
+    };
+
+    #[test]
+    fn av_player_is_send_and_accepts_closures() {
+        fn assert_send<T: Send>() {}
+        assert_send::<AvPlayer>();
+
+        #[allow(dead_code)]
+        fn accepts_unannotated(player: &mut AvPlayer) -> Result<(), Error> {
+            player.on_info(|info_type, info| {
+                let _ = (info_type, info.and_then(|item| item.int(InfoField::State)));
+            })?;
+            player.on_error(|code, msg| {
+                let _ = (code, msg.len());
+            })
+        }
+    }
+
+    #[test]
+    fn info_trampoline_delivers_and_catches_panics() {
+        unsafe {
+            info_trampoline(null_mut(), INFO_END, null_mut(), null_mut());
+        }
+
+        let observed = Arc::new(Mutex::new(Vec::new()));
+        let observed_cb = Arc::clone(&observed);
+        let boxed: *mut BoxedInfoCallback = Box::into_raw(Box::new(Box::new(
+            move |info_type, info: Option<InfoRef<'_>>| {
+                observed_cb
+                    .lock()
+                    .unwrap()
+                    .push((info_type, info.is_some()));
+            },
+        )));
+        unsafe {
+            info_trampoline(null_mut(), INFO_END, null_mut(), boxed.cast());
+            drop(Box::from_raw(boxed));
+        }
+        assert_eq!(*observed.lock().unwrap(), vec![(INFO_END, false)]);
+
+        let calls = Arc::new(AtomicUsize::new(0));
+        let calls_cb = Arc::clone(&calls);
+        let panicking: *mut BoxedInfoCallback = Box::into_raw(Box::new(Box::new(move |_, _| {
+            calls_cb.fetch_add(1, Ordering::SeqCst);
+            panic!("boom");
+        })));
+        unsafe {
+            info_trampoline(null_mut(), INFO_STATE_CHANGE, null_mut(), panicking.cast());
+            drop(Box::from_raw(panicking));
+        }
+        assert_eq!(calls.load(Ordering::SeqCst), 1);
+    }
+
+    #[test]
+    fn error_trampoline_delivers_handles_null_invalid_utf8_and_panics() {
+        unsafe {
+            error_trampoline(null_mut(), 42, std::ptr::null(), null_mut());
+        }
+
+        let observed = Arc::new(Mutex::new(Vec::new()));
+        let observed_cb = Arc::clone(&observed);
+        let boxed: *mut BoxedErrorCallback =
+            Box::into_raw(Box::new(Box::new(move |code, msg: &str| {
+                observed_cb.lock().unwrap().push((code, msg.to_owned()));
+            })));
+
+        let valid_msg = CString::new("decode failed").unwrap();
+        let invalid_utf8: [u8; 5] = [b'b', b'a', b'd', 0xff, 0];
+        unsafe {
+            error_trampoline(null_mut(), 42, valid_msg.as_ptr(), boxed.cast());
+            error_trampoline(null_mut(), 7, std::ptr::null(), boxed.cast());
+            error_trampoline(
+                null_mut(),
+                9,
+                invalid_utf8.as_ptr().cast::<c_char>(),
+                boxed.cast(),
+            );
+            drop(Box::from_raw(boxed));
+        }
+        assert_eq!(
+            *observed.lock().unwrap(),
+            vec![
+                (42, "decode failed".to_owned()),
+                (7, String::new()),
+                (9, "bad\u{FFFD}".to_owned()),
+            ]
+        );
+
+        let calls = Arc::new(AtomicUsize::new(0));
+        let calls_cb = Arc::clone(&calls);
+        let panicking: *mut BoxedErrorCallback = Box::into_raw(Box::new(Box::new(move |_, _| {
+            calls_cb.fetch_add(1, Ordering::SeqCst);
+            panic!("boom");
+        })));
+        unsafe {
+            error_trampoline(null_mut(), 1, valid_msg.as_ptr(), panicking.cast());
+            drop(Box::from_raw(panicking));
+        }
+        assert_eq!(calls.load(Ordering::SeqCst), 1);
     }
 }
