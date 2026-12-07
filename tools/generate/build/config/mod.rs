@@ -13,6 +13,7 @@ pub(crate) struct SysConfig {
 }
 
 mod ability;
+mod ability_runtime;
 mod ark_data;
 mod ark_web;
 mod arkui;
@@ -24,6 +25,7 @@ mod camera;
 mod device;
 mod file;
 mod hicollie;
+mod hidebug;
 mod hilog;
 mod hitrace;
 mod hms;
@@ -49,6 +51,7 @@ mod sensors;
 mod vsync;
 
 pub use ability::*;
+pub use ability_runtime::*;
 pub use ark_data::*;
 pub use ark_web::*;
 pub use arkui::*;
@@ -60,6 +63,7 @@ pub use camera::*;
 pub use device::*;
 pub use file::*;
 pub use hicollie::*;
+pub use hidebug::*;
 pub use hilog::*;
 pub use hitrace::*;
 pub use hms::*;

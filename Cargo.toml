@@ -56,6 +56,8 @@ hms-opengtx-binding                 = { version = "0.1.5", path = "crates/opengt
 ohos-camera-binding                 = { version = "0.3.3", path = "crates/camera" }
 ohos-huks-binding                   = { version = "0.1.3", path = "crates/huks" }
 ohos-mindspore-lite-binding         = { version = "0.1.0", path = "crates/mindspore_lite" }
+ohos-hidebug-binding                = { version = "0.1.0", path = "crates/hidebug" }
+ohos-ability-runtime-binding        = { version = "0.1.0", path = "crates/ability_runtime" }
 
 ohos-bundle-sys                 = { version = "0.1.4", path = "sys/ohos-bundle-sys" }
 ohos-device-sys                 = { version = "0.1.0", path = "sys/ohos-device-sys" }
@@ -99,6 +101,8 @@ ohos-camera-sys                 = { version = "0.1.3", path = "sys/ohos-camera-s
 ohos-native-huks-sys            = { version = "0.1.3", path = "sys/ohos-native-huks-sys" }
 ohos-hicollie-sys               = { version = "0.1.1", path = "sys/ohos-hicollie-sys" }
 ohos-mindspore-lite-sys         = { version = "0.1.0", path = "sys/ohos-mindspore-lite-sys" }
+ohos-hidebug-sys                = { version = "0.1.0", path = "sys/ohos-hidebug-sys" }
+ohos-ability-runtime-sys        = { version = "0.1.0", path = "sys/ohos-ability-runtime-sys" }
 
 ohos-enum-derive = { version = "0.1.3", path = "crates/enum_derive" }
 
