@@ -9,6 +9,8 @@ description = "Scoped native OpenHarmony HiTrace events and counters"
 workspace = true
 
 [dependencies]
+bitflags         = { workspace = true }
+ohos-enum-derive = { workspace = true }
 ohos-hitrace-sys = { workspace = true }
 
 [features]
