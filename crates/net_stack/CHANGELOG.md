@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Free `malloc()`-allocated `publicKeyHash` returned by `OH_NetStack_GetPinSetForHostName` once on success right after copying in `CertificatePinning::for_hostname`.
+
 ## [0.1.5](https://github.com/ohos-rs/ohos-native-bindings/compare/ohos-net-stack-binding-v0.1.4...ohos-net-stack-binding-v0.1.5) - 2026-11-27
 
 ### Other

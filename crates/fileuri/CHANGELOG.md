@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Copy and immediately free `malloc()`-allocated `OH_FileUri_Get*` result strings only on `ERR_OK`, preventing leaks on UTF-8 conversion errors and avoiding error-path double-frees.
+
 ## [0.2.3](https://github.com/ohos-rs/ohos-native-bindings/compare/ohos-fileuri-binding-v0.2.2...ohos-fileuri-binding-v0.2.3) - 2026-08-26
 
 ### Other
