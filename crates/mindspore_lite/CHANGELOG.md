@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.1](https://github.com/ohos-rs/ohos-native-bindings/compare/ohos-mindspore-lite-binding-v0.1.0...ohos-mindspore-lite-binding-v0.1.1) - 2026-12-08
+
+### Added
+
+- *(hidebug,ability-runtime)* add HiDebug and AbilityRuntime sys and safe bindings ([#233](https://github.com/ohos-rs/ohos-native-bindings/pull/233))
+
 ## [0.1.0](https://github.com/ohos-rs/ohos-native-bindings/releases/tag/ohos-mindspore-lite-binding-v0.1.0) - 2026-12-07
 
 ### Added

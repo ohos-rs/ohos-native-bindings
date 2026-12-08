@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.0](https://github.com/ohos-rs/ohos-native-bindings/compare/ohos-hitrace-binding-v0.1.0...ohos-hitrace-binding-v0.2.0) - 2026-12-08
+
+### Added
+
+- *(hitrace)* [**breaking**] derive EnumFrom, type chain/listener APIs, and complete HiTrace bindings ([#234](https://github.com/ohos-rs/ohos-native-bindings/pull/234))
+
 ### Breaking
 
 - `begin_chain`, `current_id`, `set_id`, `create_span`, and `is_id_valid` now use typed `TraceId` and `TraceFlags` instead of raw `sys::HiTraceId` and `i32`.

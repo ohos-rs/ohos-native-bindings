@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.0.6](https://github.com/ohos-rs/ohos-native-bindings/compare/ohos-image-native-sys-v0.0.5...ohos-image-native-sys-v0.0.6) - 2026-12-08
+
+### Fixed
+
+- *(image-native,net-stack,fileuri)* fix FFI memory ownership, out-pointer, and link libraries ([#237](https://github.com/ohos-rs/ohos-native-bindings/pull/237))
+
 ### Fixed
 
 - Link `image_packer`, `image_common`, and `picture` dynamic libraries so `OH_ImagePackerNative_*`, `OH_PictureMetadata_*`, and `OH_PictureNative_*` symbols resolve cleanly.
