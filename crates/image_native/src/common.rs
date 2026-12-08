@@ -11,10 +11,11 @@ use crate::{
 };
 
 /// Owned wrapper for `Image_String`.
+///
+/// Always backed by Rust-owned memory (never retains a foreign `malloc` pointer).
 pub struct ImageString {
     raw: sys::Image_String,
     _owned: Option<Box<[u8]>>,
-    free_on_drop: bool,
 }
 
 impl Default for ImageString {
@@ -32,7 +33,6 @@ impl ImageString {
                 size: 0,
             },
             _owned: None,
-            free_on_drop: false,
         }
     }
 
@@ -48,12 +48,10 @@ impl ImageString {
         Ok(Self {
             raw: sys::Image_String { data, size },
             _owned: Some(owned),
-            free_on_drop: false,
         })
     }
 
     /// Copies arbitrary bytes into a Rust-owned, NUL-terminated `ImageString`.
-    #[cfg(any(feature = "api-20", test))]
     pub(crate) fn from_copied_bytes(bytes: &[u8]) -> Self {
         if bytes.is_empty() {
             return Self::empty();
@@ -69,7 +67,6 @@ impl ImageString {
                 size: bytes.len(),
             },
             _owned: Some(owned),
-            free_on_drop: false,
         }
     }
 
@@ -93,10 +90,6 @@ impl ImageString {
             Some(String::from_utf8_lossy(bytes).into_owned())
         }
     }
-
-    pub(crate) fn mark_free_on_drop(&mut self) {
-        self.free_on_drop = !self.raw.data.is_null();
-    }
 }
 
 impl std::str::FromStr for ImageString {
@@ -107,28 +100,28 @@ impl std::str::FromStr for ImageString {
     }
 }
 
-impl Drop for ImageString {
-    fn drop(&mut self) {
-        if self.free_on_drop && !self.raw.data.is_null() {
-            unsafe {
-                libc::free(self.raw.data.cast());
-            }
-            self.raw.data = std::ptr::null_mut();
-            self.raw.size = 0;
-        }
-    }
-}
-
-/// Calls a native getter whose output `Image_String.data` is heap-allocated
-/// for the caller to release with `free()`.
+/// Calls a native getter whose output `Image_String.data` is freshly heap-allocated
+/// for the caller to release with `free()`, copies the bytes into a Rust-owned
+/// `ImageString`, and immediately frees the native buffer once on success.
 pub(crate) fn output_string<F>(f: F) -> ImageNativeResult<ImageString>
 where
     F: FnOnce(*mut sys::Image_String) -> sys::Image_ErrorCode,
 {
-    let mut value = ImageString::empty();
-    check_status(f(value.as_mut_ptr()))?;
-    value.mark_free_on_drop();
-    Ok(value)
+    let mut raw = sys::Image_String {
+        data: std::ptr::null_mut(),
+        size: 0,
+    };
+    check_status(f(&mut raw))?;
+    let copied = if raw.data.is_null() || raw.size == 0 {
+        ImageString::empty()
+    } else {
+        let bytes = unsafe { std::slice::from_raw_parts(raw.data.cast::<u8>(), raw.size) };
+        ImageString::from_copied_bytes(bytes)
+    };
+    if !raw.data.is_null() {
+        unsafe { libc::free(raw.data.cast()) };
+    }
+    Ok(copied)
 }
 
 /// Calls a native getter whose output `Image_String.data` is borrowed from a
@@ -317,11 +310,13 @@ mod tests {
     }
 
     #[test]
-    fn output_string_frees_malloc_allocated_buffer_on_drop() {
+    fn output_string_copies_and_frees_malloc_buffer_immediately() {
+        let mut allocated: *mut std::ffi::c_char = std::ptr::null_mut();
         let result = output_string(|out| {
             let src = b"image/webp";
             let ptr = unsafe { libc::malloc(src.len()) }.cast::<u8>();
             assert!(!ptr.is_null());
+            allocated = ptr.cast();
             unsafe {
                 std::ptr::copy_nonoverlapping(src.as_ptr(), ptr, src.len());
                 (*out).data = ptr.cast();
@@ -332,6 +327,19 @@ mod tests {
         .expect("output_string should succeed");
 
         assert_eq!(result.to_string_lossy().as_deref(), Some("image/webp"));
-        assert!(result.free_on_drop);
+        assert_ne!(result.as_raw().data, allocated);
+    }
+
+    #[test]
+    fn output_string_does_not_free_on_error() {
+        let mut backing = *b"err";
+        let err = output_string(|out| {
+            unsafe {
+                (*out).data = backing.as_mut_ptr().cast();
+                (*out).size = backing.len();
+            }
+            sys::Image_ErrorCode_IMAGE_BAD_PARAMETER
+        });
+        assert!(err.is_err());
     }
 }
