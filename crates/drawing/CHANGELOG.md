@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.11](https://github.com/ohos-rs/ohos-native-bindings/compare/ohos-drawing-binding-v0.2.10...ohos-drawing-binding-v0.2.11) - 2026-12-08
+
+### Other
+
+- updated the following local packages: ohos-native-drawing-sys
+
 ## [0.2.10](https://github.com/ohos-rs/ohos-native-bindings/compare/ohos-drawing-binding-v0.2.9...ohos-drawing-binding-v0.2.10) - 2026-11-27
 
 ### Fixed

@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.6](https://github.com/ohos-rs/ohos-native-bindings/compare/ohos-native-pasteboard-sys-v0.1.5...ohos-native-pasteboard-sys-v0.1.6) - 2026-12-08
+
+### Other
+
+- updated the following local packages: ohos-udmf-sys
+
 ### Fixed
 
 - Forward API features directly to audio-base-sys.

@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.3](https://github.com/ohos-rs/ohos-native-bindings/compare/ohos-multi-modal-input-binding-v0.1.2...ohos-multi-modal-input-binding-v0.1.3) - 2026-12-08
+
+### Other
+
+- updated the following local packages: ohos-image-native-binding, ohos-multi-modal-input-sys
+
 ## [0.1.2](https://github.com/ohos-rs/ohos-native-bindings/compare/ohos-multi-modal-input-binding-v0.1.1...ohos-multi-modal-input-binding-v0.1.2) - 2026-12-02
 
 ### Other

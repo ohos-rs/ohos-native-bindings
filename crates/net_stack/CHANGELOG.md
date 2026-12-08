@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.6](https://github.com/ohos-rs/ohos-native-bindings/compare/ohos-net-stack-binding-v0.1.5...ohos-net-stack-binding-v0.1.6) - 2026-12-08
+
+### Fixed
+
+- *(image-native,net-stack,fileuri)* fix FFI memory ownership, out-pointer, and link libraries ([#237](https://github.com/ohos-rs/ohos-native-bindings/pull/237))
+
 ### Fixed
 
 - Free `malloc()`-allocated `publicKeyHash` returned by `OH_NetStack_GetPinSetForHostName` once on success right after copying in `CertificatePinning::for_hostname`.

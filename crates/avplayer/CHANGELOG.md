@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.3](https://github.com/ohos-rs/ohos-native-bindings/compare/ohos-avplayer-binding-v0.1.2...ohos-avplayer-binding-v0.1.3) - 2026-12-08
+
+### Added
+
+- *(avplayer)* add safe closure on_info and on_error callbacks ([#236](https://github.com/ohos-rs/ohos-native-bindings/pull/236))
+
 ### Added
 
 - add safe closure callback registration (`AvPlayer::on_info` and `AvPlayer::on_error`) with panic isolation and drain-before-free ownership

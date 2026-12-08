@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.6.3](https://github.com/ohos-rs/ohos-native-bindings/compare/ohos-xcomponent-binding-v0.6.2...ohos-xcomponent-binding-v0.6.3) - 2026-12-08
+
+### Other
+
+- updated the following local packages: ohos-xcomponent-sys
+
 ## [0.6.2](https://github.com/ohos-rs/ohos-native-bindings/compare/ohos-xcomponent-binding-v0.6.1...ohos-xcomponent-binding-v0.6.2) - 2026-11-27
 
 ### Fixed
