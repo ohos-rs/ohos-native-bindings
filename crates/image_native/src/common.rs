@@ -13,7 +13,7 @@ use crate::{
 /// Owned wrapper for `Image_String`.
 pub struct ImageString {
     raw: sys::Image_String,
-    _owned: Option<CString>,
+    _owned: Option<Box<[u8]>>,
     free_on_drop: bool,
 }
 
@@ -42,14 +42,35 @@ impl ImageString {
         let owned = CString::new(value).map_err(|_| ImageNativeError {
             code: sys::Image_ErrorCode_IMAGE_BAD_PARAMETER,
         })?;
+        let size = owned.as_bytes().len();
+        let mut owned = owned.into_bytes_with_nul().into_boxed_slice();
+        let data = owned.as_mut_ptr().cast::<std::ffi::c_char>();
         Ok(Self {
-            raw: sys::Image_String {
-                data: owned.as_ptr().cast_mut(),
-                size: owned.as_bytes().len(),
-            },
+            raw: sys::Image_String { data, size },
             _owned: Some(owned),
             free_on_drop: false,
         })
+    }
+
+    /// Copies arbitrary bytes into a Rust-owned, NUL-terminated `ImageString`.
+    #[cfg(any(feature = "api-20", test))]
+    pub(crate) fn from_copied_bytes(bytes: &[u8]) -> Self {
+        if bytes.is_empty() {
+            return Self::empty();
+        }
+        let mut buf = Vec::with_capacity(bytes.len() + 1);
+        buf.extend_from_slice(bytes);
+        buf.push(0);
+        let mut owned = buf.into_boxed_slice();
+        let data = owned.as_mut_ptr().cast::<std::ffi::c_char>();
+        Self {
+            raw: sys::Image_String {
+                data,
+                size: bytes.len(),
+            },
+            _owned: Some(owned),
+            free_on_drop: false,
+        }
     }
 
     /// Returns the wrapped raw string.
@@ -98,6 +119,8 @@ impl Drop for ImageString {
     }
 }
 
+/// Calls a native getter whose output `Image_String.data` is heap-allocated
+/// for the caller to release with `free()`.
 pub(crate) fn output_string<F>(f: F) -> ImageNativeResult<ImageString>
 where
     F: FnOnce(*mut sys::Image_String) -> sys::Image_ErrorCode,
@@ -106,6 +129,31 @@ where
     check_status(f(value.as_mut_ptr()))?;
     value.mark_free_on_drop();
     Ok(value)
+}
+
+/// Calls a native getter whose output `Image_String.data` is borrowed from a
+/// parent native object (such as `OH_ImageSourceInfo_GetMimeType`, whose buffer
+/// is owned and freed by `OH_ImageSourceInfo_Release`) and immediately copies
+/// the bytes into a Rust-owned `ImageString`.
+///
+/// The borrowed pointer is never passed to `libc::free`, and the returned
+/// `ImageString` stays valid even after the parent object is dropped.
+#[cfg(any(feature = "api-20", test))]
+pub(crate) fn borrowed_output_string<F>(f: F) -> ImageNativeResult<ImageString>
+where
+    F: FnOnce(*mut sys::Image_String) -> sys::Image_ErrorCode,
+{
+    let mut raw = sys::Image_String {
+        data: std::ptr::null_mut(),
+        size: 0,
+    };
+    check_status(f(&mut raw))?;
+    if raw.data.is_null() || raw.size == 0 {
+        Ok(ImageString::empty())
+    } else {
+        let bytes = unsafe { std::slice::from_raw_parts(raw.data.cast::<u8>(), raw.size) };
+        Ok(ImageString::from_copied_bytes(bytes))
+    }
 }
 
 pub(crate) fn non_null<T>(
@@ -119,7 +167,14 @@ pub(crate) fn maybe_non_null<T>(raw: *mut T) -> Option<NonNull<T>> {
     NonNull::new(raw)
 }
 
-#[cfg(feature = "api-20")]
+/// Copies a native-owned array of `Image_MimeType` values into Rust strings.
+///
+/// Both `OH_ImageSourceNative_GetSupportedFormats` and
+/// `OH_ImagePackerNative_GetSupportedFormats` return pointers to process-wide
+/// static caches managed by ImageKit (`IMAGE_SOURCE_SUPPORTED_FORMATS` and
+/// `IMAGE_PACKER_SUPPORTED_FORMATS`). Neither the array nor its element buffers
+/// may be freed by callers.
+#[cfg(any(feature = "api-20", test))]
 pub(crate) fn collect_mime_types(ptr: *mut sys::Image_MimeType, length: usize) -> Vec<String> {
     if ptr.is_null() || length == 0 {
         return Vec::new();
@@ -130,15 +185,9 @@ pub(crate) fn collect_mime_types(ptr: *mut sys::Image_MimeType, length: usize) -
         if !value.data.is_null() && value.size > 0 {
             let bytes = unsafe { std::slice::from_raw_parts(value.data.cast::<u8>(), value.size) };
             result.push(String::from_utf8_lossy(bytes).into_owned());
-            unsafe {
-                libc::free(value.data.cast());
-            }
         } else {
             result.push(String::new());
         }
-    }
-    unsafe {
-        libc::free(ptr.cast());
     }
     result
 }
@@ -211,5 +260,78 @@ pub(crate) fn napi_value_or_error(raw: napi_value) -> ImageNativeResult<napi_val
         })
     } else {
         Ok(raw)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn borrowed_output_string_copies_without_freeing_source() {
+        let mut backing = *b"image/png";
+        let copied = borrowed_output_string(|out| {
+            unsafe {
+                (*out).data = backing.as_mut_ptr().cast();
+                (*out).size = backing.len();
+            }
+            sys::Image_ErrorCode_IMAGE_SUCCESS
+        })
+        .expect("borrowed_output_string should succeed");
+
+        // Overwrite the non-malloc stack buffer to ensure the returned
+        // ImageString owns an independent copy and dropping it never calls free().
+        backing.fill(b'X');
+
+        assert_eq!(copied.to_string_lossy().as_deref(), Some("image/png"));
+        let raw = copied.as_raw();
+        assert_eq!(raw.size, 9);
+        assert_eq!(unsafe { *raw.data.add(raw.size) }, 0);
+    }
+
+    #[test]
+    fn collect_mime_types_reads_static_cache_without_freeing() {
+        let mut png = *b"image/png";
+        let mut jpeg = *b"image/jpeg";
+        let mut entries = [
+            sys::Image_MimeType {
+                data: png.as_mut_ptr().cast(),
+                size: png.len(),
+            },
+            sys::Image_MimeType {
+                data: jpeg.as_mut_ptr().cast(),
+                size: jpeg.len(),
+            },
+            sys::Image_MimeType {
+                data: std::ptr::null_mut(),
+                size: 0,
+            },
+        ];
+
+        // Calling twice against stack-resident entries verifies neither the
+        // outer array nor the per-entry string buffers are passed to libc::free.
+        let first = collect_mime_types(entries.as_mut_ptr(), entries.len());
+        let second = collect_mime_types(entries.as_mut_ptr(), entries.len());
+        assert_eq!(first, vec!["image/png", "image/jpeg", ""]);
+        assert_eq!(second, first);
+    }
+
+    #[test]
+    fn output_string_frees_malloc_allocated_buffer_on_drop() {
+        let result = output_string(|out| {
+            let src = b"image/webp";
+            let ptr = unsafe { libc::malloc(src.len()) }.cast::<u8>();
+            assert!(!ptr.is_null());
+            unsafe {
+                std::ptr::copy_nonoverlapping(src.as_ptr(), ptr, src.len());
+                (*out).data = ptr.cast();
+                (*out).size = src.len();
+            }
+            sys::Image_ErrorCode_IMAGE_SUCCESS
+        })
+        .expect("output_string should succeed");
+
+        assert_eq!(result.to_string_lossy().as_deref(), Some("image/webp"));
+        assert!(result.free_on_drop);
     }
 }

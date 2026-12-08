@@ -14,6 +14,18 @@ use std::ptr;
 use error::error_from_code;
 use ohos_fileuri_sys::*;
 
+struct MallocCharGuard(*mut c_char);
+
+impl Drop for MallocCharGuard {
+    fn drop(&mut self) {
+        if !self.0.is_null() {
+            // SAFETY: `OH_FileUri_Get*` allocates the output buffer via `malloc()`
+            // and requires callers to release it with `free()`.
+            unsafe { libc::free(self.0.cast()) };
+        }
+    }
+}
+
 /// Get URI from file path
 ///
 /// Converts a file system path to a file URI.
@@ -41,27 +53,20 @@ pub fn get_uri_from_path(path: &str) -> std::result::Result<String, FileUriError
 
     let code =
         unsafe { OH_FileUri_GetUriFromPath(c_path.as_ptr(), path.len() as u32, &mut result) };
+    let _guard = MallocCharGuard(result);
 
     if code == FileManagement_ErrCode_ERR_OK {
         if result.is_null() {
             return Err(FileUriError::ConversionError);
         }
 
-        let uri = unsafe {
-            let c_str = CStr::from_ptr(result);
-            let rust_str = c_str
-                .to_str()
-                .map_err(|_| FileUriError::ConversionError)?
-                .to_string();
-            libc::free(result as *mut _);
-            rust_str
-        };
+        let uri = unsafe { CStr::from_ptr(result) }
+            .to_str()
+            .map_err(|_| FileUriError::ConversionError)?
+            .to_string();
 
         Ok(uri)
     } else {
-        if !result.is_null() {
-            unsafe { libc::free(result as *mut _) };
-        }
         Err(error_from_code(code))
     }
 }
@@ -92,27 +97,20 @@ pub fn get_path_from_uri(uri: &str) -> std::result::Result<String, FileUriError>
     let mut result: *mut c_char = ptr::null_mut();
 
     let code = unsafe { OH_FileUri_GetPathFromUri(c_uri.as_ptr(), uri.len() as u32, &mut result) };
+    let _guard = MallocCharGuard(result);
 
     if code == FileManagement_ErrCode_ERR_OK {
         if result.is_null() {
             return Err(FileUriError::ConversionError);
         }
 
-        let path = unsafe {
-            let c_str = CStr::from_ptr(result);
-            let rust_str = c_str
-                .to_str()
-                .map_err(|_| FileUriError::ConversionError)?
-                .to_string();
-            libc::free(result as *mut _);
-            rust_str
-        };
+        let path = unsafe { CStr::from_ptr(result) }
+            .to_str()
+            .map_err(|_| FileUriError::ConversionError)?
+            .to_string();
 
         Ok(path)
     } else {
-        if !result.is_null() {
-            unsafe { libc::free(result as *mut _) };
-        }
         Err(error_from_code(code))
     }
 }
@@ -144,27 +142,20 @@ pub fn get_full_directory_uri(uri: &str) -> std::result::Result<String, FileUriE
 
     let code =
         unsafe { OH_FileUri_GetFullDirectoryUri(c_uri.as_ptr(), uri.len() as u32, &mut result) };
+    let _guard = MallocCharGuard(result);
 
     if code == FileManagement_ErrCode_ERR_OK {
         if result.is_null() {
             return Err(FileUriError::ConversionError);
         }
 
-        let dir_uri = unsafe {
-            let c_str = CStr::from_ptr(result);
-            let rust_str = c_str
-                .to_str()
-                .map_err(|_| FileUriError::ConversionError)?
-                .to_string();
-            libc::free(result as *mut _);
-            rust_str
-        };
+        let dir_uri = unsafe { CStr::from_ptr(result) }
+            .to_str()
+            .map_err(|_| FileUriError::ConversionError)?
+            .to_string();
 
         Ok(dir_uri)
     } else {
-        if !result.is_null() {
-            unsafe { libc::free(result as *mut _) };
-        }
         Err(error_from_code(code))
     }
 }
@@ -230,27 +221,20 @@ pub fn get_file_name(uri: &str) -> std::result::Result<String, FileUriError> {
     let mut result: *mut c_char = ptr::null_mut();
 
     let code = unsafe { OH_FileUri_GetFileName(c_uri.as_ptr(), uri.len() as u32, &mut result) };
+    let _guard = MallocCharGuard(result);
 
     if code == FileManagement_ErrCode_ERR_OK {
         if result.is_null() {
             return Err(FileUriError::ConversionError);
         }
 
-        let filename = unsafe {
-            let c_str = CStr::from_ptr(result);
-            let rust_str = c_str
-                .to_str()
-                .map_err(|_| FileUriError::ConversionError)?
-                .to_string();
-            libc::free(result as *mut _);
-            rust_str
-        };
+        let filename = unsafe { CStr::from_ptr(result) }
+            .to_str()
+            .map_err(|_| FileUriError::ConversionError)?
+            .to_string();
 
         Ok(filename)
     } else {
-        if !result.is_null() {
-            unsafe { libc::free(result as *mut _) };
-        }
         Err(error_from_code(code))
     }
 }

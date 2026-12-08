@@ -6,6 +6,7 @@ license     = "MIT OR Apache-2.0"
 description = "OpenHarmony's net stack binding for rust"
 
 [dependencies]
+libc               = { workspace = true }
 ohos-net-stack-sys = { workspace = true }
 ohos-enum-derive   = { workspace = true }
 

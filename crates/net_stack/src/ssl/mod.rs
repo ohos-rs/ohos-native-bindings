@@ -79,10 +79,11 @@ impl CertificatePinning {
         if code != 0 {
             return Err(NetStackError::Code(code));
         }
-        Self::from_raw(raw)
+        let _guard = CertificatePinningGuard(&mut raw);
+        Self::from_raw(&raw)
     }
 
-    fn from_raw(value: NetStack_CertificatePinning) -> Result<Self> {
+    fn from_raw(value: &NetStack_CertificatePinning) -> Result<Self> {
         Ok(Self {
             kind: CertificatePinningKind::try_from_raw(value.kind)
                 .ok_or(NetStackError::Conversion)?,
@@ -102,6 +103,19 @@ impl CertificatePinning {
                 }
             },
         })
+    }
+}
+
+struct CertificatePinningGuard(*mut NetStack_CertificatePinning);
+
+impl Drop for CertificatePinningGuard {
+    fn drop(&mut self) {
+        // SAFETY: `OH_NetStack_GetPinSetForHostName` allocates `publicKeyHash`
+        // via `malloc()` and provides no dedicated destroy function.
+        let ptr = unsafe { (*self.0).__bindgen_anon_1.publicKeyHash };
+        if !ptr.is_null() {
+            unsafe { libc::free(ptr.cast()) };
+        }
     }
 }
 

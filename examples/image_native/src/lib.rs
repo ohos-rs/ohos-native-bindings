@@ -1,7 +1,8 @@
 use napi_derive_ohos::napi;
 use napi_ohos::{Error, Result};
 use ohos_image_native_binding::{
-    PixelFormat, PixelMap, PixelMapAlphaType, PixelMapInitializationOptions,
+    ImagePacker, ImageSource, ImageString, PackingOptions, PixelFormat, PixelMap,
+    PixelMapAlphaType, PixelMapInitializationOptions,
 };
 
 fn to_err(e: ohos_image_native_binding::ImageNativeError) -> Error {
@@ -84,11 +85,58 @@ pub fn read_write_pixels() -> Result<String> {
 }
 
 #[napi]
+pub fn source_and_packer_metadata() -> Result<String> {
+    let pixel_map = make_pixel_map()?;
+    let mut pack_opts = PackingOptions::new().map_err(to_err)?;
+    let mut mime = ImageString::from_str("image/png").map_err(to_err)?;
+    pack_opts.set_mime_type(&mut mime).map_err(to_err)?;
+    pack_opts.set_quality(90).map_err(to_err)?;
+    let opt_mime = pack_opts.mime_type().map_err(to_err)?;
+    let opt_mime_null = pack_opts.mime_type_with_null().map_err(to_err)?;
+
+    let mut packer = ImagePacker::new().map_err(to_err)?;
+    let mut encoded = vec![0u8; 64 * 1024];
+    let written = packer
+        .pack_to_data_from_pixelmap(&mut pack_opts, &pixel_map, &mut encoded)
+        .map_err(to_err)?;
+    encoded.truncate(written);
+
+    let source = ImageSource::create_from_data(&encoded).map_err(to_err)?;
+    let info_mime = {
+        let info = source.image_info(0).map_err(to_err)?;
+        info.mime_type().map_err(to_err)?
+    };
+    // Dropping `info` before reading `info_mime` ensures borrowed native
+    // storage was copied rather than double-freed or left dangling.
+    let info_mime_str = info_mime.to_string_lossy().unwrap_or_default();
+
+    // Calling supported_formats twice verifies the process-wide ImageKit caches
+    // are not freed or corrupted on the first call.
+    let dec1 = ImageSource::supported_formats().map_err(to_err)?;
+    let dec2 = ImageSource::supported_formats().map_err(to_err)?;
+    let enc1 = ImagePacker::supported_formats().map_err(to_err)?;
+    let enc2 = ImagePacker::supported_formats().map_err(to_err)?;
+
+    Ok(format!(
+        "opt={} opt_null={} info_mime={} dec={}/{} enc={}/{} png_bytes={}",
+        opt_mime.to_string_lossy().unwrap_or_default(),
+        opt_mime_null.to_string_lossy().unwrap_or_default(),
+        info_mime_str,
+        dec1.len(),
+        dec2.len(),
+        enc1.len(),
+        enc2.len(),
+        written,
+    ))
+}
+
+#[napi]
 pub fn smoke() -> Result<String> {
     Ok(format!(
-        "{}\n{}\n{}",
+        "{}\n{}\n{}\n{}",
         create_and_info()?,
         transform()?,
-        read_write_pixels()?
+        read_write_pixels()?,
+        source_and_packer_metadata()?
     ))
 }

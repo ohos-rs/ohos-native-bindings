@@ -19,6 +19,9 @@ use ohos_resource_manager_sys::*;
 #[link(name = "image_source_ndk.z")]
 #[link(name = "image_source")]
 #[link(name = "image_receiver")]
+#[link(name = "image_packer")]
+#[link(name = "image_common")]
+#[link(name = "picture")]
 #[link(name = "pixelmap")]
 #[link(name = "ohimage")]
 unsafe extern "C" {}

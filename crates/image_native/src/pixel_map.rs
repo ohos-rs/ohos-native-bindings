@@ -562,11 +562,16 @@ impl PixelMap {
     }
 
     /// Returns HDR metadata.
+    ///
+    /// Note: when `key` is [`HdrMetadataKey::DynamicMetadata`], ImageKit
+    /// allocates `dynamicMetadata.data` with `malloc()`; callers are
+    /// responsible for releasing that buffer with `libc::free()` when done.
     pub fn metadata(
         &self,
         key: HdrMetadataKey,
     ) -> ImageNativeResult<Option<PixelMapHdrMetadataValue>> {
-        let mut value = std::ptr::null_mut();
+        let mut storage: PixelMapHdrMetadataValue = unsafe { std::mem::zeroed() };
+        let mut value: *mut PixelMapHdrMetadataValue = &mut storage;
         check_status(unsafe {
             sys::OH_PixelmapNative_GetMetadata(self.as_raw(), key.into(), &mut value)
         })?;
