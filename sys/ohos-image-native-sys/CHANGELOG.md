@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Link `image_packer`, `image_common`, and `picture` dynamic libraries so `OH_ImagePackerNative_*`, `OH_PictureMetadata_*`, and `OH_PictureNative_*` symbols resolve cleanly.
+
 ## [0.0.4](https://github.com/ohos-rs/ohos-native-bindings/compare/ohos-image-native-sys-v0.0.3...ohos-image-native-sys-v0.0.4) - 2026-08-26
 
 ### Added

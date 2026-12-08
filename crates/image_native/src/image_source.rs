@@ -9,7 +9,7 @@ use crate::{
 };
 
 #[cfg(feature = "api-20")]
-use crate::common::collect_mime_types;
+use crate::common::{borrowed_output_string, collect_mime_types};
 
 #[cfg(feature = "api-22")]
 const CREATE_PIXELMAP_ERROR: sys::Image_ErrorCode =
@@ -56,7 +56,9 @@ impl ImageSourceInfo {
 
     #[cfg(feature = "api-20")]
     pub fn mime_type(&self) -> ImageNativeResult<ImageString> {
-        output_string(|value| unsafe { sys::OH_ImageSourceInfo_GetMimeType(self.as_raw(), value) })
+        borrowed_output_string(|value| unsafe {
+            sys::OH_ImageSourceInfo_GetMimeType(self.as_raw(), value)
+        })
     }
 }
 

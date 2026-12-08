@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Fix double-free and use-after-free in `ImageSourceInfo::mime_type` by copying the borrowed `Image_String` buffer returned by `OH_ImageSourceInfo_GetMimeType` into Rust-owned storage without calling `libc::free`.
+- Fix process-wide static cache corruption and double-free in `ImageSource::supported_formats` and `ImagePacker::supported_formats` by copying `Image_MimeType` entries without freeing native cache pointers.
+- Copy native-allocated `Image_String` outputs into Rust-owned storage and immediately free the `malloc()` buffer once on success inside `output_string`, removing foreign-pointer retention from `ImageString`.
+- Fix invalid null out-pointer in `PixelMap::metadata` by passing a pointer to zero-initialized stack storage instead of `&mut ptr::null_mut()`.
+
 ## [0.0.10](https://github.com/ohos-rs/ohos-native-bindings/compare/ohos-image-native-binding-v0.0.9...ohos-image-native-binding-v0.0.10) - 2026-12-02
 
 ### Other
