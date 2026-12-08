@@ -27,7 +27,7 @@ ohos-hilog-binding                  = { version = "0.2.6", path = "crates/hilog"
 ohos-asset-binding                  = { version = "0.1.7", path = "crates/asset" }
 ohos-resource-manager-binding       = { version = "0.3.7", path = "crates/resource_manager" }
 ohos-image-binding                  = { version = "0.1.5", path = "crates/image" }
-ohos-image-native-binding           = { version = "0.0.11", path = "crates/image_native" }
+ohos-image-native-binding           = { version = "0.1.0", path = "crates/image_native" }
 ohos-ability-access-control-binding = { version = "0.1.4", path = "crates/ability_access_control" }
 ohos-xcomponent-binding             = { version = "0.6.3", path = "crates/xcomponent" }
 ohos-arkui-binding                  = { version = "0.6.7", path = "crates/arkui" }
