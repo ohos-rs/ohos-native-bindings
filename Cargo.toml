@@ -11,7 +11,7 @@ ohos-hitrace-sys               = { version = "0.1.0", path = "sys/ohos-hitrace-s
 ohos-hitrace-binding           = { version = "0.2.0", path = "crates/hitrace" }
 ohos-avplayer-sys              = { version = "0.1.0", path = "sys/ohos-avplayer-sys" }
 ohos-avplayer-binding          = { version = "0.1.3", path = "crates/avplayer" }
-ohos-audio-binding             = { version = "0.1.1", path = "crates/audio" }
+ohos-audio-binding             = { version = "0.1.2", path = "crates/audio" }
 ohos-multi-modal-input-binding = { version = "0.1.3", path = "crates/multi_modal_input" }
 ohos-native-image-sys          = { version = "0.1.0", path = "sys/ohos-native-image-sys" }
 ohos-native-image-binding      = { version = "0.1.0", path = "crates/native_image" }
