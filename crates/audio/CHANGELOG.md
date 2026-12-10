@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.2](https://github.com/ohos-rs/ohos-native-bindings/compare/ohos-audio-binding-v0.1.1...ohos-audio-binding-v0.1.2) - 2026-12-09
+
+### Fixed
+
+- *(audio)* share a single userData callback table across AudioStreamBuilder setters ([#238](https://github.com/ohos-rs/ohos-native-bindings/pull/238))
+
 ### Fixed
 
 - share a single heap-allocated `RendererCallbacks` `userData` context across `AudioStreamBuilder` renderer callback setters (`write_data_callback`, `output_device_change_callback`, `interrupt_callback`, `error_callback`) so OpenHarmony's shared `OHAudioStreamBuilder::userData_` slot cannot overwrite another callback's context and trigger type-confusion UB or crashes
