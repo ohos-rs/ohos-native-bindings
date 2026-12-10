@@ -71,6 +71,9 @@ static CONFIG: Lazy<Vec<Lazy<SysConfig>>> = Lazy::new(|| {
         config::MINDSPORE_LITE,
         config::HIDEBUG,
         config::ABILITY_RUNTIME,
+        config::SCSI_PERIPHERAL,
+        config::USB_DDK,
+        config::USB_MANAGER,
     ]
 });
 

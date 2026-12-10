@@ -1,0 +1,30 @@
+[package]
+name                   = "ohos-usb-ddk-binding"
+version                = "0.1.0"
+edition.workspace      = true
+rust-version.workspace = true
+license                = "MIT OR Apache-2.0"
+description            = "Safe Rust bindings for OpenHarmony USB DDK"
+
+[lints]
+workspace = true
+
+[dependencies]
+ohos-usb-ddk-sys.workspace = true
+
+[features]
+default = []
+api-13  = ["ohos-usb-ddk-sys/api-13"]
+api-14  = ["api-13", "ohos-usb-ddk-sys/api-14"]
+api-15  = ["api-14", "ohos-usb-ddk-sys/api-15"]
+api-16  = ["api-15", "ohos-usb-ddk-sys/api-16"]
+api-17  = ["api-16", "ohos-usb-ddk-sys/api-17"]
+api-18  = ["api-17", "ohos-usb-ddk-sys/api-18"]
+api-19  = ["api-18", "ohos-usb-ddk-sys/api-19"]
+api-20  = ["api-19", "ohos-usb-ddk-sys/api-20"]
+api-21  = ["api-20", "ohos-usb-ddk-sys/api-21"]
+api-22  = ["api-21", "ohos-usb-ddk-sys/api-22"]
+api-23  = ["api-22", "ohos-usb-ddk-sys/api-23"]
+api-24  = ["api-23", "ohos-usb-ddk-sys/api-24"]
+api-25  = ["api-24", "ohos-usb-ddk-sys/api-25"]
+api-26  = ["api-25", "ohos-usb-ddk-sys/api-26"]

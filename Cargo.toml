@@ -58,6 +58,9 @@ ohos-huks-binding                   = { version = "0.1.3", path = "crates/huks" 
 ohos-mindspore-lite-binding         = { version = "0.1.1", path = "crates/mindspore_lite" }
 ohos-hidebug-binding                = { version = "0.1.0", path = "crates/hidebug" }
 ohos-ability-runtime-binding        = { version = "0.1.0", path = "crates/ability_runtime" }
+ohos-scsi-peripheral-binding        = { version = "0.1.0", path = "crates/scsi_peripheral" }
+ohos-usb-ddk-binding                = { version = "0.1.0", path = "crates/usb_ddk" }
+ohos-usb-manager-binding            = { version = "0.1.0", path = "crates/usb_manager" }
 
 ohos-bundle-sys                 = { version = "0.1.4", path = "sys/ohos-bundle-sys" }
 ohos-device-sys                 = { version = "0.1.0", path = "sys/ohos-device-sys" }
@@ -103,6 +106,9 @@ ohos-hicollie-sys               = { version = "0.1.1", path = "sys/ohos-hicollie
 ohos-mindspore-lite-sys         = { version = "0.1.0", path = "sys/ohos-mindspore-lite-sys" }
 ohos-hidebug-sys                = { version = "0.1.0", path = "sys/ohos-hidebug-sys" }
 ohos-ability-runtime-sys        = { version = "0.1.0", path = "sys/ohos-ability-runtime-sys" }
+ohos-scsi-peripheral-sys        = { version = "0.1.0", path = "sys/ohos-scsi-peripheral-sys" }
+ohos-usb-ddk-sys                = { version = "0.1.0", path = "sys/ohos-usb-ddk-sys" }
+ohos-usb-manager-sys            = { version = "0.1.0", path = "sys/ohos-usb-manager-sys" }
 
 ohos-enum-derive = { version = "0.1.3", path = "crates/enum_derive" }
 
