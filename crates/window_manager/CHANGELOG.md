@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+### Added
+
+- Add callback-borrowed `MouseEventRef` and `TouchEventRef` wrappers alongside
+  `KeyEventRef` behind the `input` capability (`@since 15`, with `api-20` global
+  coordinates and `api-24` touch window coordinates/pressure), plus safe
+  per-window closure filters (`Window::on_key_event`, `Window::on_mouse_event`,
+  `Window::on_touch_event` and `clear_*_event_filter`).
+
 ## [0.1.5](https://github.com/ohos-rs/ohos-native-bindings/compare/ohos-window-manager-binding-v0.1.4...ohos-window-manager-binding-v0.1.5) - 2026-12-08
 
 ### Other
