@@ -22,19 +22,19 @@ pub use error::{Error, Result};
 #[cfg(feature = "api-26")]
 pub use frame_metrics::{FrameMetrics, FrameMetricsMeasuredCallback, RawFrameMetrics};
 #[cfg(feature = "input")]
-pub use key_event::KeyEventRef;
+pub use key_event::{KeyAction, KeyEventRef};
 pub use manager::WindowManager;
 #[cfg(feature = "api-21")]
 pub use manager::{MainWindowSnapshotCallback, RawPixelMap, WindowSnapshotConfig};
 #[cfg(feature = "input")]
-pub use mouse_event::MouseEventRef;
+pub use mouse_event::{MouseAction, MouseAxis, MouseButton, MouseEventRef};
 #[cfg(feature = "api-15")]
 pub use ohos_image_native_binding::PixelMapNativeHandle;
 pub use ohos_native_window_manager_sys::Input_KeyEvent;
 #[cfg(feature = "api-15")]
 pub use ohos_native_window_manager_sys::{Input_MouseEvent, Input_TouchEvent};
 #[cfg(feature = "input")]
-pub use touch_event::TouchEventRef;
+pub use touch_event::{TouchAction, TouchEventRef};
 #[cfg(feature = "api-21")]
 pub use types::MainWindowInfo;
 #[cfg(feature = "api-15")]
