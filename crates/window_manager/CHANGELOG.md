@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+## [0.2.0](https://github.com/ohos-rs/ohos-native-bindings/compare/ohos-window-manager-binding-v0.1.6...ohos-window-manager-binding-v0.2.0) - 2026-12-11
+
+### Added
+
+- *(window-manager)* [**breaking**] type input filter actions, buttons and axes as EnumFrom enums ([#243](https://github.com/ohos-rs/ohos-native-bindings/pull/243))
+
 ### Changed
 
 - **Breaking:** Derive `EnumFrom` (`#[fallback] Other(i32)`) for `KeyAction`,
