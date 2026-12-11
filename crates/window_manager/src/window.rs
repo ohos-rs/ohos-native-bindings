@@ -3,12 +3,18 @@ use ohos_native_window_manager_sys::{
     OH_NativeWindowManager_RegisterKeyEventFilter, OH_NativeWindowManager_UnregisterKeyEventFilter,
 };
 
+#[cfg(feature = "input")]
+use std::collections::HashMap;
 #[cfg(feature = "api-15")]
 use std::ffi::CString;
 #[cfg(feature = "api-15")]
 use std::mem::MaybeUninit;
+#[cfg(feature = "input")]
+use std::panic::{catch_unwind, AssertUnwindSafe};
 #[cfg(feature = "api-20")]
 use std::ptr::NonNull;
+#[cfg(feature = "input")]
+use std::sync::{Arc, LazyLock, RwLock};
 
 #[cfg(feature = "api-15")]
 use ohos_image_native_binding::PixelMapNativeHandle;
@@ -46,12 +52,79 @@ use crate::error::{check_status, Result};
 use crate::types::{AvoidArea, AvoidAreaType, WindowProperties};
 #[cfg(feature = "api-26")]
 use crate::FrameMetricsMeasuredCallback;
+#[cfg(feature = "input")]
+use crate::{KeyEventRef, MouseEventRef, TouchEventRef};
 
 pub type KeyEventFilter = unsafe extern "C" fn(*mut Input_KeyEvent) -> bool;
 #[cfg(feature = "api-15")]
 pub type MouseEventFilter = unsafe extern "C" fn(*mut Input_MouseEvent) -> bool;
 #[cfg(feature = "api-15")]
 pub type TouchEventFilter = unsafe extern "C" fn(*mut Input_TouchEvent) -> bool;
+
+#[cfg(feature = "input")]
+type SharedKeyFilter = Arc<dyn Fn(KeyEventRef<'_>) -> bool + Send + Sync>;
+#[cfg(feature = "input")]
+type SharedMouseFilter = Arc<dyn Fn(MouseEventRef<'_>) -> bool + Send + Sync>;
+#[cfg(feature = "input")]
+type SharedTouchFilter = Arc<dyn Fn(TouchEventRef<'_>) -> bool + Send + Sync>;
+
+#[cfg(feature = "input")]
+static KEY_FILTERS: LazyLock<RwLock<HashMap<i32, SharedKeyFilter>>> =
+    LazyLock::new(|| RwLock::new(HashMap::new()));
+#[cfg(feature = "input")]
+static MOUSE_FILTERS: LazyLock<RwLock<HashMap<i32, SharedMouseFilter>>> =
+    LazyLock::new(|| RwLock::new(HashMap::new()));
+#[cfg(feature = "input")]
+static TOUCH_FILTERS: LazyLock<RwLock<HashMap<i32, SharedTouchFilter>>> =
+    LazyLock::new(|| RwLock::new(HashMap::new()));
+
+#[cfg(feature = "input")]
+unsafe extern "C" fn key_event_trampoline(raw: *mut Input_KeyEvent) -> bool {
+    catch_unwind(AssertUnwindSafe(|| {
+        // SAFETY: `raw` is borrowed only for the duration of this native filter callback.
+        let Some(event) = (unsafe { KeyEventRef::from_raw(raw) }) else {
+            return false;
+        };
+        let callback = KEY_FILTERS
+            .read()
+            .ok()
+            .and_then(|map| map.get(&event.window_id()).cloned());
+        callback.is_some_and(|filter| filter(event))
+    }))
+    .unwrap_or(false)
+}
+
+#[cfg(feature = "input")]
+unsafe extern "C" fn mouse_event_trampoline(raw: *mut Input_MouseEvent) -> bool {
+    catch_unwind(AssertUnwindSafe(|| {
+        // SAFETY: `raw` is borrowed only for the duration of this native filter callback.
+        let Some(event) = (unsafe { MouseEventRef::from_raw(raw) }) else {
+            return false;
+        };
+        let callback = MOUSE_FILTERS
+            .read()
+            .ok()
+            .and_then(|map| map.get(&event.window_id()).cloned());
+        callback.is_some_and(|filter| filter(event))
+    }))
+    .unwrap_or(false)
+}
+
+#[cfg(feature = "input")]
+unsafe extern "C" fn touch_event_trampoline(raw: *mut Input_TouchEvent) -> bool {
+    catch_unwind(AssertUnwindSafe(|| {
+        // SAFETY: `raw` is borrowed only for the duration of this native filter callback.
+        let Some(event) = (unsafe { TouchEventRef::from_raw(raw) }) else {
+            return false;
+        };
+        let callback = TOUCH_FILTERS
+            .read()
+            .ok()
+            .and_then(|map| map.get(&event.window_id()).cloned());
+        callback.is_some_and(|filter| filter(event))
+    }))
+    .unwrap_or(false)
+}
 
 /// A borrowed handle to a window managed by OpenHarmony.
 ///
@@ -78,11 +151,64 @@ impl Window {
                 Some(filter) as OH_NativeWindowManager_KeyEventFilter,
             )
         };
-        check_status(status)
+        check_status(status)?;
+        #[cfg(feature = "input")]
+        if !std::ptr::fn_addr_eq(filter, key_event_trampoline as KeyEventFilter) {
+            if let Ok(mut map) = KEY_FILTERS.write() {
+                map.remove(&self.id);
+            }
+        }
+        Ok(())
     }
 
     pub fn unregister_key_event_filter(self) -> Result<()> {
+        #[cfg(feature = "input")]
+        if let Ok(mut map) = KEY_FILTERS.write() {
+            map.remove(&self.id);
+        }
         check_status(unsafe { OH_NativeWindowManager_UnregisterKeyEventFilter(self.id) })
+    }
+
+    /// Registers a safe Rust closure to observe or filter key events for this window (`@since 15`).
+    ///
+    /// Returning `true` intercepts the event; returning `false` lets normal dispatch continue.
+    #[cfg(feature = "input")]
+    pub fn on_key_event<F>(self, filter: F) -> Result<()>
+    where
+        F: Fn(KeyEventRef<'_>) -> bool + Send + Sync + 'static,
+    {
+        let previous = KEY_FILTERS
+            .write()
+            .ok()
+            .and_then(|mut map| map.insert(self.id, Arc::new(filter)));
+        let status = unsafe {
+            OH_NativeWindowManager_RegisterKeyEventFilter(
+                self.id,
+                Some(key_event_trampoline as KeyEventFilter),
+            )
+        };
+        match check_status(status) {
+            Ok(()) => Ok(()),
+            Err(error) => {
+                if let Ok(mut map) = KEY_FILTERS.write() {
+                    match previous {
+                        Some(prev) => {
+                            map.insert(self.id, prev);
+                        }
+                        None => {
+                            map.remove(&self.id);
+                        }
+                    }
+                }
+                Err(error)
+            }
+        }
+    }
+
+    /// Unregisters a key-event filter previously installed on this window (`@since 15`).
+    #[cfg(feature = "input")]
+    pub fn clear_key_event_filter(self) -> Result<()> {
+        self.unregister_key_event_filter()
     }
 
     #[cfg(feature = "api-15")]
@@ -172,12 +298,65 @@ impl Window {
                 Some(filter) as OH_NativeWindowManager_MouseEventFilter,
             )
         };
-        check_status(status)
+        check_status(status)?;
+        #[cfg(feature = "input")]
+        if !std::ptr::fn_addr_eq(filter, mouse_event_trampoline as MouseEventFilter) {
+            if let Ok(mut map) = MOUSE_FILTERS.write() {
+                map.remove(&self.id);
+            }
+        }
+        Ok(())
     }
 
     #[cfg(feature = "api-15")]
     pub fn unregister_mouse_event_filter(self) -> Result<()> {
+        #[cfg(feature = "input")]
+        if let Ok(mut map) = MOUSE_FILTERS.write() {
+            map.remove(&self.id);
+        }
         check_status(unsafe { OH_NativeWindowManager_UnregisterMouseEventFilter(self.id) })
+    }
+
+    /// Registers a safe Rust closure to observe or filter mouse events for this window (`@since 15`).
+    ///
+    /// Returning `true` intercepts the event; returning `false` lets normal dispatch continue.
+    #[cfg(feature = "input")]
+    pub fn on_mouse_event<F>(self, filter: F) -> Result<()>
+    where
+        F: Fn(MouseEventRef<'_>) -> bool + Send + Sync + 'static,
+    {
+        let previous = MOUSE_FILTERS
+            .write()
+            .ok()
+            .and_then(|mut map| map.insert(self.id, Arc::new(filter)));
+        let status = unsafe {
+            OH_NativeWindowManager_RegisterMouseEventFilter(
+                self.id,
+                Some(mouse_event_trampoline as MouseEventFilter),
+            )
+        };
+        match check_status(status) {
+            Ok(()) => Ok(()),
+            Err(error) => {
+                if let Ok(mut map) = MOUSE_FILTERS.write() {
+                    match previous {
+                        Some(prev) => {
+                            map.insert(self.id, prev);
+                        }
+                        None => {
+                            map.remove(&self.id);
+                        }
+                    }
+                }
+                Err(error)
+            }
+        }
+    }
+
+    /// Unregisters a mouse-event filter previously installed on this window (`@since 15`).
+    #[cfg(feature = "input")]
+    pub fn clear_mouse_event_filter(self) -> Result<()> {
+        self.unregister_mouse_event_filter()
     }
 
     #[cfg(feature = "api-15")]
@@ -188,12 +367,65 @@ impl Window {
                 Some(filter) as OH_NativeWindowManager_TouchEventFilter,
             )
         };
-        check_status(status)
+        check_status(status)?;
+        #[cfg(feature = "input")]
+        if !std::ptr::fn_addr_eq(filter, touch_event_trampoline as TouchEventFilter) {
+            if let Ok(mut map) = TOUCH_FILTERS.write() {
+                map.remove(&self.id);
+            }
+        }
+        Ok(())
     }
 
     #[cfg(feature = "api-15")]
     pub fn unregister_touch_event_filter(self) -> Result<()> {
+        #[cfg(feature = "input")]
+        if let Ok(mut map) = TOUCH_FILTERS.write() {
+            map.remove(&self.id);
+        }
         check_status(unsafe { OH_NativeWindowManager_UnregisterTouchEventFilter(self.id) })
+    }
+
+    /// Registers a safe Rust closure to observe or filter touch events for this window (`@since 15`).
+    ///
+    /// Returning `true` intercepts the event; returning `false` lets normal dispatch continue.
+    #[cfg(feature = "input")]
+    pub fn on_touch_event<F>(self, filter: F) -> Result<()>
+    where
+        F: Fn(TouchEventRef<'_>) -> bool + Send + Sync + 'static,
+    {
+        let previous = TOUCH_FILTERS
+            .write()
+            .ok()
+            .and_then(|mut map| map.insert(self.id, Arc::new(filter)));
+        let status = unsafe {
+            OH_NativeWindowManager_RegisterTouchEventFilter(
+                self.id,
+                Some(touch_event_trampoline as TouchEventFilter),
+            )
+        };
+        match check_status(status) {
+            Ok(()) => Ok(()),
+            Err(error) => {
+                if let Ok(mut map) = TOUCH_FILTERS.write() {
+                    match previous {
+                        Some(prev) => {
+                            map.insert(self.id, prev);
+                        }
+                        None => {
+                            map.remove(&self.id);
+                        }
+                    }
+                }
+                Err(error)
+            }
+        }
+    }
+
+    /// Unregisters a touch-event filter previously installed on this window (`@since 15`).
+    #[cfg(feature = "input")]
+    pub fn clear_touch_event_filter(self) -> Result<()> {
+        self.unregister_touch_event_filter()
     }
 
     /// Injects a native touch event into this window.
@@ -286,5 +518,21 @@ mod tests {
     fn validates_strings_before_ffi() {
         assert_eq!(c_string("#ff00ff").unwrap().to_bytes(), b"#ff00ff");
         assert_eq!(c_string("#ff\0ff"), Err(Error::InteriorNul));
+    }
+
+    #[cfg(feature = "input")]
+    #[test]
+    fn event_refs_reject_null_pointers_and_trampolines_fail_open() {
+        assert!(unsafe { KeyEventRef::from_raw(std::ptr::null_mut()) }.is_none());
+        assert!(unsafe { MouseEventRef::from_raw(std::ptr::null_mut()) }.is_none());
+        assert!(unsafe { TouchEventRef::from_raw(std::ptr::null_mut()) }.is_none());
+
+        assert!(!unsafe { key_event_trampoline(std::ptr::null_mut()) });
+        assert!(!unsafe { mouse_event_trampoline(std::ptr::null_mut()) });
+        assert!(!unsafe { touch_event_trampoline(std::ptr::null_mut()) });
+
+        assert_eq!(MouseEventRef::ACTION_MOVE, 1);
+        assert_eq!(MouseEventRef::ACTION_BUTTON_DOWN, 2);
+        assert_eq!(TouchEventRef::ACTION_DOWN, 1);
     }
 }
