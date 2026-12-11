@@ -522,7 +522,9 @@ mod tests {
 
     #[cfg(feature = "input")]
     #[test]
-    fn event_refs_reject_null_pointers_and_trampolines_fail_open() {
+    fn event_refs_reject_null_pointers_and_enums_round_trip_with_fallback() {
+        use crate::{KeyAction, MouseAction, MouseAxis, MouseButton, TouchAction};
+
         assert!(unsafe { KeyEventRef::from_raw(std::ptr::null_mut()) }.is_none());
         assert!(unsafe { MouseEventRef::from_raw(std::ptr::null_mut()) }.is_none());
         assert!(unsafe { TouchEventRef::from_raw(std::ptr::null_mut()) }.is_none());
@@ -531,8 +533,19 @@ mod tests {
         assert!(!unsafe { mouse_event_trampoline(std::ptr::null_mut()) });
         assert!(!unsafe { touch_event_trampoline(std::ptr::null_mut()) });
 
-        assert_eq!(MouseEventRef::ACTION_MOVE, 1);
-        assert_eq!(MouseEventRef::ACTION_BUTTON_DOWN, 2);
-        assert_eq!(TouchEventRef::ACTION_DOWN, 1);
+        assert_eq!(KeyAction::from(1_i32), KeyAction::Down);
+        assert_eq!(KeyAction::from(99_i32), KeyAction::Other(99));
+        assert_eq!(MouseAction::from(1_i32), MouseAction::Move);
+        assert_eq!(MouseAction::from(2_i32), MouseAction::ButtonDown);
+        assert_eq!(MouseAction::from(-1_i32), MouseAction::Other(-1));
+        assert_eq!(MouseButton::from(-1_i32), MouseButton::None);
+        assert_eq!(MouseButton::from(0_i32), MouseButton::Left);
+        assert_eq!(MouseButton::from(2_i32), MouseButton::Right);
+        assert_eq!(MouseButton::from(42_i32), MouseButton::Other(42));
+        assert_eq!(MouseAxis::from(0_i32), MouseAxis::ScrollVertical);
+        assert_eq!(MouseAxis::from(1_i32), MouseAxis::ScrollHorizontal);
+        assert_eq!(MouseAxis::from(7_i32), MouseAxis::Other(7));
+        assert_eq!(TouchAction::from(1_i32), TouchAction::Down);
+        assert_eq!(TouchAction::from(88_i32), TouchAction::Other(88));
     }
 }

@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+### Changed
+
+- **Breaking:** Derive `EnumFrom` (`#[fallback] Other(i32)`) for `KeyAction`,
+  `MouseAction`, `MouseButton`, `MouseAxis`, and `TouchAction`, and return typed
+  enums from `KeyEventRef::action`, `MouseEventRef::{action, button, axis_type}`,
+  and `TouchEventRef::action` instead of raw `i32` constants.
+
 ## [0.1.6](https://github.com/ohos-rs/ohos-native-bindings/compare/ohos-window-manager-binding-v0.1.5...ohos-window-manager-binding-v0.1.6) - 2026-12-11
 
 ### Added
