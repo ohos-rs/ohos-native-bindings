@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+## [0.1.6](https://github.com/ohos-rs/ohos-native-bindings/compare/ohos-window-manager-binding-v0.1.5...ohos-window-manager-binding-v0.1.6) - 2026-12-11
+
+### Added
+
+- *(window-manager)* add safe MouseEventRef/TouchEventRef and closure event filters ([#241](https://github.com/ohos-rs/ohos-native-bindings/pull/241))
+
 ### Added
 
 - Add callback-borrowed `MouseEventRef` and `TouchEventRef` wrappers alongside
