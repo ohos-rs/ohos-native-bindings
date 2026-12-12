@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.1](https://github.com/ohos-rs/ohos-native-bindings/compare/ohos-hidebug-sys-v0.1.0...ohos-hidebug-sys-v0.1.1) - 2026-12-12
+
+### Added
+
+- *(scsi-peripheral,usb-ddk,usb-manager)* add sys and safe bindings ([#240](https://github.com/ohos-rs/ohos-native-bindings/pull/240))
+
 ## [0.1.0](https://github.com/ohos-rs/ohos-native-bindings/releases/tag/ohos-hidebug-sys-v0.1.0) - 2026-12-08
 
 ### Added
