@@ -1,17 +1,22 @@
 #[cfg(feature = "api-13")]
+mod array_buffer;
+#[cfg(feature = "api-13")]
 mod file_uri;
 mod html;
-
-#[cfg(feature = "api-13")]
-pub use file_uri::UdsFileUri;
+mod hyperlink;
 #[cfg(feature = "api-13")]
 mod pixel_map;
 mod plain_text;
 
-pub use html::*;
 #[cfg(feature = "api-13")]
-pub use pixel_map::*;
-pub use plain_text::*;
+pub use array_buffer::UdsArrayBuffer;
+#[cfg(feature = "api-13")]
+pub use file_uri::UdsFileUri;
+pub use html::UdsHtml;
+pub use hyperlink::UdsHyperlink;
+#[cfg(feature = "api-13")]
+pub use pixel_map::UdsPixelMap;
+pub use plain_text::UdsPlainText;
 
 use crate::{UdmfError, UdmfMeta};
 

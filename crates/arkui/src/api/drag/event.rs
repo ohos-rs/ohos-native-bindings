@@ -1,6 +1,6 @@
 //! Module api::drag::event wrappers and related types.
 
-use std::{marker::PhantomData, os::raw::c_char, ptr::NonNull};
+use std::{ffi::CStr, marker::PhantomData, ptr::NonNull};
 
 use ohos_arkui_input_binding::ArkUIErrorCode;
 use ohos_arkui_sys::*;
@@ -96,6 +96,7 @@ impl DragEvent<'_> {
         }
     }
 
+    /// Reads the payload during drop. Use [`Self::data_types`] to inspect an offer on enter.
     #[cfg(feature = "udmf")]
     pub fn get_udmf_data(&self, data: &mut UdmfData) -> ArkUIResult<()> {
         unsafe {
@@ -106,48 +107,33 @@ impl DragEvent<'_> {
         }
     }
 
-    pub(crate) fn data_type_count(&self) -> ArkUIResult<i32> {
+    /// Copies the advertised type identifiers without fetching the payload (API 12).
+    ///
+    /// The result can outlive the callback. The SDK may group custom formats
+    /// under a single identifier until drop. At most 1024 types and 1024 bytes
+    /// per identifier (including its terminator) are accepted.
+    pub fn data_types(&self) -> ArkUIResult<Vec<String>> {
         let mut count = 0;
+        // SAFETY: the callback keeps the event live and count is writable.
         unsafe {
             check_arkui_status!(OH_ArkUI_DragEvent_GetDataTypeCount(self.raw(), &mut count))
         }?;
-        Ok(count)
-    }
-
-    pub(crate) fn data_types(&self, max_str_len: i32) -> ArkUIResult<Vec<String>> {
-        if max_str_len <= 0 {
-            return Err(ArkUIError::new(
-                ArkUIErrorCode::ParamInvalid,
-                "max_str_len must be greater than 0",
-            ));
-        }
-        let count = self.data_type_count()?;
-        if count <= 0 {
-            return Ok(Vec::new());
-        }
-
-        let mut buffers = vec![vec![0u8; max_str_len as usize]; count as usize];
-        let mut ptrs: Vec<*mut c_char> = buffers
-            .iter_mut()
-            .map(|buffer| buffer.as_mut_ptr().cast())
-            .collect();
-
-        unsafe {
-            check_arkui_status!(OH_ArkUI_DragEvent_GetDataTypes(
-                self.raw(),
-                ptrs.as_mut_ptr(),
-                count,
-                max_str_len
-            ))
-        }?;
-
-        Ok(buffers
-            .into_iter()
-            .map(|buffer| {
-                let len = buffer.iter().position(|v| *v == 0).unwrap_or(buffer.len());
-                String::from_utf8_lossy(&buffer[..len]).into_owned()
-            })
-            .collect())
+        read_type_names(count, |slots| {
+            let mut pointers: Vec<_> = slots
+                .iter_mut()
+                .map(|slot| slot.as_mut_ptr().cast())
+                .collect();
+            // SAFETY: each of the count pointers addresses a distinct writable
+            // buffer of TYPE_BYTES bytes for the duration of this SDK call.
+            unsafe {
+                check_arkui_status!(OH_ArkUI_DragEvent_GetDataTypes(
+                    self.raw(),
+                    pointers.as_mut_ptr(),
+                    count,
+                    TYPE_BYTES as i32
+                ))
+            }
+        })
     }
 
     pub(crate) fn drag_result(&self) -> ArkUIResult<DragResult> {
@@ -156,7 +142,8 @@ impl DragEvent<'_> {
         Ok(result.into())
     }
 
-    pub(crate) fn drop_operation(&self) -> ArkUIResult<DropOperation> {
+    /// Reads the current Copy or Move operation from the drag event (API 12).
+    pub fn drop_operation(&self) -> ArkUIResult<DropOperation> {
         let mut operation = ArkUI_DropOperation_ARKUI_DROP_OPERATION_COPY;
         unsafe {
             check_arkui_status!(OH_ArkUI_DragEvent_GetDropOperation(
@@ -303,5 +290,93 @@ impl DragEvent<'_> {
         let mut is_remote = false;
         unsafe { check_arkui_status!(OH_ArkUI_DragEvent_IsRemote(self.raw(), &mut is_remote)) }?;
         Ok(is_remote)
+    }
+}
+
+// Bound temporary string storage to 1 MiB even for an untrusted drag source.
+const MAX_TYPES: i32 = 1024;
+const TYPE_BYTES: usize = 1024;
+
+fn read_type_names(
+    count: i32,
+    fill: impl FnOnce(&mut [[u8; TYPE_BYTES]]) -> ArkUIResult<()>,
+) -> ArkUIResult<Vec<String>> {
+    if count == 0 {
+        return Ok(Vec::new());
+    }
+    if !(1..=MAX_TYPES).contains(&count) {
+        return Err(ArkUIError::new(
+            ArkUIErrorCode::BufferSizeError,
+            "invalid drag data type count",
+        ));
+    }
+    let mut slots = vec![[0u8; TYPE_BYTES]; count as usize];
+    fill(&mut slots)?;
+    slots
+        .iter()
+        .map(|slot| {
+            let name = CStr::from_bytes_until_nul(slot).map_err(|_| {
+                ArkUIError::new(
+                    ArkUIErrorCode::BufferSizeError,
+                    "unterminated drag data type",
+                )
+            })?;
+            name.to_str().map(str::to_owned).map_err(|_| {
+                ArkUIError::new(
+                    ArkUIErrorCode::ParamInvalid,
+                    "invalid UTF-8 in drag data type",
+                )
+            })
+        })
+        .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn drag_types_bound_native_storage_before_filling() {
+        assert!(read_type_names(0, |_| unreachable!()).unwrap().is_empty());
+        for count in [-1, MAX_TYPES + 1, i32::MAX] {
+            assert!(read_type_names(count, |_| unreachable!()).is_err());
+        }
+    }
+
+    #[test]
+    fn drag_types_preserve_order_and_native_errors() {
+        let names = read_type_names(2, |slots| {
+            for (slot, name) in slots
+                .iter_mut()
+                .zip([c"general.html", c"general.plain-text"])
+            {
+                let bytes = name.to_bytes_with_nul();
+                slot[..bytes.len()].copy_from_slice(bytes);
+            }
+            Ok(())
+        })
+        .unwrap();
+        assert_eq!(names, ["general.html", "general.plain-text"]);
+        let failure = read_type_names(1, |_| {
+            Err(ArkUIError::new(
+                ArkUIErrorCode::ParamInvalid,
+                "invalid event",
+            ))
+        });
+        assert!(failure.is_err());
+    }
+
+    #[test]
+    fn drag_types_reject_invalid_utf8_and_unterminated_names() {
+        assert!(read_type_names(1, |slots| {
+            slots[0][0] = 0xff;
+            Ok(())
+        })
+        .is_err());
+        assert!(read_type_names(1, |slots| {
+            slots[0].fill(b'a');
+            Ok(())
+        })
+        .is_err());
     }
 }

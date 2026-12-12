@@ -1,6 +1,6 @@
 #[derive(Debug)]
 pub enum UdmfError {
-    /// A native general entry must contain at least one byte.
+    /// A native general entry or array buffer must contain at least one byte.
     EmptyEntry,
 
     /// Call system api failed
@@ -22,7 +22,9 @@ pub enum UdmfError {
 impl std::fmt::Display for UdmfError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            UdmfError::EmptyEntry => f.write_str("A general entry must not be empty"),
+            UdmfError::EmptyEntry => {
+                f.write_str("A general entry or array buffer must not be empty")
+            }
             UdmfError::InternalError(err) => write!(f, "Call system api failed: {}", err),
             UdmfError::UtdInitError(err) => {
                 write!(f, "Create a new Utd with type {:?} failed.", err)
@@ -35,3 +37,11 @@ impl std::fmt::Display for UdmfError {
 }
 
 impl std::error::Error for UdmfError {}
+
+pub(crate) fn check_status(status: i32) -> Result<(), UdmfError> {
+    if status == 0 {
+        Ok(())
+    } else {
+        Err(UdmfError::InternalError(status))
+    }
+}

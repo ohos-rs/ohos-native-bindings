@@ -7,18 +7,20 @@ use std::{
 
 use ohos_udmf_sys::{
     OH_UdmfRecord, OH_UdmfRecord_AddGeneralEntry, OH_UdmfRecord_AddHtml,
-    OH_UdmfRecord_AddPlainText, OH_UdmfRecord_Create, OH_UdmfRecord_Destroy,
-    OH_UdmfRecord_GetGeneralEntry, OH_UdmfRecord_GetHtml, OH_UdmfRecord_GetPlainText,
-    OH_UdmfRecord_GetTypes,
+    OH_UdmfRecord_AddHyperlink, OH_UdmfRecord_AddPlainText, OH_UdmfRecord_Create,
+    OH_UdmfRecord_Destroy, OH_UdmfRecord_GetGeneralEntry, OH_UdmfRecord_GetHtml,
+    OH_UdmfRecord_GetHyperlink, OH_UdmfRecord_GetPlainText, OH_UdmfRecord_GetTypes,
 };
 
 #[cfg(feature = "api-13")]
 use ohos_udmf_sys::{
-    OH_UdmfRecord_AddFileUri, OH_UdmfRecord_AddPixelMap, OH_UdmfRecord_GetFileUri,
-    OH_UdmfRecord_GetPixelMap,
+    OH_UdmfRecord_AddArrayBuffer, OH_UdmfRecord_AddFileUri, OH_UdmfRecord_AddPixelMap,
+    OH_UdmfRecord_GetArrayBuffer, OH_UdmfRecord_GetFileUri, OH_UdmfRecord_GetPixelMap,
 };
 
-use crate::{UdmfError, Uds, UdsHtml, UdsPlainText};
+#[cfg(feature = "api-13")]
+use crate::UdsArrayBuffer;
+use crate::{error::check_status, UdmfError, Uds, UdsHtml, UdsHyperlink, UdsPlainText};
 
 pub struct UdmfRecord {
     pub(crate) raw: NonNull<OH_UdmfRecord>,
@@ -55,6 +57,28 @@ impl UdmfRecord {
         })
     }
 
+    /// Adds a hyperlink with its URL and description (API 12).
+    pub fn add_hyperlink(&self, link: &UdsHyperlink) -> Result<(), UdmfError> {
+        // SAFETY: both handles are live. The SDK retains the hyperlink contents.
+        check_status(unsafe { OH_UdmfRecord_AddHyperlink(self.raw.as_ptr(), link.raw.as_ptr()) })
+    }
+
+    /// Adds the buffer under a UDMF type identifier (API 13).
+    /// The SDK updates the buffer's type and copies its bytes into the record.
+    #[cfg(feature = "api-13")]
+    pub fn add_array_buffer(
+        &self,
+        type_id: &str,
+        buffer: &mut UdsArrayBuffer,
+    ) -> Result<(), UdmfError> {
+        let id = CString::new(type_id).map_err(|e| UdmfError::CommonError(e.to_string()))?;
+        // SAFETY: the identifier and both handles are live for the call.
+        // Exclusive access prevents a live slice from aliasing a native update.
+        check_status(unsafe {
+            OH_UdmfRecord_AddArrayBuffer(self.raw.as_ptr(), id.as_ptr(), buffer.raw.as_ptr())
+        })
+    }
+
     /// Copies a general entry out of record-owned native storage (API 12).
     ///
     /// Upstream `GetValueFromUint8Array` reads an `ARRAY_BUFFER` payload;
@@ -78,6 +102,17 @@ impl UdmfRecord {
     /// Reads this record's HTML UDS into an independently owned object (API 12).
     pub fn html(&self) -> Result<UdsHtml, UdmfError> {
         read_html(self.raw)
+    }
+
+    /// Returns an owned hyperlink handle that outlives this record (API 12).
+    pub fn hyperlink(&self) -> Result<UdsHyperlink, UdmfError> {
+        read_hyperlink(self.raw)
+    }
+
+    /// Copies a typed binary entry into an independent native buffer (API 13).
+    #[cfg(feature = "api-13")]
+    pub fn array_buffer(&self, type_id: &str) -> Result<UdsArrayBuffer, UdmfError> {
+        read_array_buffer(self.raw, type_id)
     }
 
     pub fn new() -> Self {
@@ -197,6 +232,17 @@ impl UdmfRecordRef<'_> {
         read_html(self.raw)
     }
 
+    /// Returns an owned hyperlink handle that outlives this record (API 12).
+    pub fn hyperlink(&self) -> Result<UdsHyperlink, UdmfError> {
+        read_hyperlink(self.raw)
+    }
+
+    /// Copies a typed binary entry into an independent native buffer (API 13).
+    #[cfg(feature = "api-13")]
+    pub fn array_buffer(&self, type_id: &str) -> Result<UdsArrayBuffer, UdmfError> {
+        read_array_buffer(self.raw, type_id)
+    }
+
     pub(crate) unsafe fn from_raw(raw: *mut OH_UdmfRecord) -> Self {
         Self {
             raw: NonNull::new(raw).expect("non-null record"),
@@ -223,14 +269,6 @@ impl UdmfRecordRef<'_> {
             OH_UdmfRecord_GetPixelMap(self.raw.as_ptr(), pixel_map.raw.as_ptr())
         })?;
         Ok(pixel_map)
-    }
-}
-
-fn check_status(status: i32) -> Result<(), UdmfError> {
-    if status == 0 {
-        Ok(())
-    } else {
-        Err(UdmfError::InternalError(status))
     }
 }
 
@@ -275,6 +313,27 @@ fn read_html(record: NonNull<OH_UdmfRecord>) -> Result<UdsHtml, UdmfError> {
     // is dropped normally; on success, the returned UDS owns its native instance.
     check_status(unsafe { OH_UdmfRecord_GetHtml(record.as_ptr(), html.raw.as_ptr()) })?;
     Ok(html)
+}
+
+fn read_hyperlink(record: NonNull<OH_UdmfRecord>) -> Result<UdsHyperlink, UdmfError> {
+    let link = UdsHyperlink::new()?;
+    // SAFETY: the record stays live and the output owns its SDK handle.
+    check_status(unsafe { OH_UdmfRecord_GetHyperlink(record.as_ptr(), link.raw.as_ptr()) })?;
+    Ok(link)
+}
+
+#[cfg(feature = "api-13")]
+fn read_array_buffer(
+    record: NonNull<OH_UdmfRecord>,
+    type_id: &str,
+) -> Result<UdsArrayBuffer, UdmfError> {
+    let id = CString::new(type_id).map_err(|e| UdmfError::CommonError(e.to_string()))?;
+    let buffer = UdsArrayBuffer::new()?;
+    // SAFETY: GetArrayBuffer copies into the fresh output while the record is live.
+    check_status(unsafe {
+        OH_UdmfRecord_GetArrayBuffer(record.as_ptr(), id.as_ptr(), buffer.raw.as_ptr())
+    })?;
+    Ok(buffer)
 }
 
 fn read_record_types(record: NonNull<OH_UdmfRecord>) -> Result<Vec<String>, UdmfError> {

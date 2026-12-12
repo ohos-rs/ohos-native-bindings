@@ -109,3 +109,69 @@ pub fn file_uri_ownership_roundtrip() -> Result<bool> {
     Ok(uri.set_file_uri("file://invalid\0uri").is_err()
         && uri.set_file_type("general.file\0").is_err())
 }
+
+#[napi]
+pub fn hyperlink_ownership_roundtrip() -> Result<bool> {
+    use ohos_udmf_binding::UdsHyperlink;
+
+    let url = "https://example.org/a%20b?x=1&y=2";
+    let description = "Example 🔗";
+    let mut data = UdmfData::try_new().map_err(to_err)?;
+    {
+        let record = UdmfRecord::try_new().map_err(to_err)?;
+        let link = UdsHyperlink::new().map_err(to_err)?;
+        if link.set_url("bad\0url").is_ok() || link.set_description("bad\0label").is_ok() {
+            return Ok(false);
+        }
+        link.set_url(url).map_err(to_err)?;
+        link.set_description(description).map_err(to_err)?;
+        record.add_hyperlink(&link).map_err(to_err)?;
+        drop(link);
+        if record.hyperlink().map_err(to_err)?.url().map_err(to_err)? != url {
+            return Ok(false);
+        }
+        data.add_record(&record).map_err(to_err)?;
+    }
+    let link = data
+        .record(0)
+        .map_err(to_err)?
+        .hyperlink()
+        .map_err(to_err)?;
+    drop(data);
+    Ok(link.url().map_err(to_err)? == url && link.description().map_err(to_err)? == description)
+}
+
+#[napi]
+pub fn array_buffer_ownership_roundtrip() -> Result<bool> {
+    use ohos_udmf_binding::{UdmfError, UdsArrayBuffer};
+
+    let id = "com.example.binary";
+    let expected = [0, 1, 255, 0, 128];
+    let mut data = UdmfData::try_new().map_err(to_err)?;
+    {
+        let record = UdmfRecord::try_new().map_err(to_err)?;
+        let mut buffer = UdsArrayBuffer::from_bytes(&expected).map_err(to_err)?;
+        if !matches!(UdsArrayBuffer::from_bytes(&[]), Err(UdmfError::EmptyEntry))
+            || record.add_array_buffer("bad\0id", &mut buffer).is_ok()
+            || record.array_buffer("bad\0id").is_ok()
+        {
+            return Ok(false);
+        }
+        record.add_array_buffer(id, &mut buffer).map_err(to_err)?;
+        drop(buffer);
+        let owned = record.array_buffer(id).map_err(to_err)?;
+        if owned.as_bytes().map_err(to_err)? != expected
+            || record.general_entry(id).map_err(to_err)? != expected
+        {
+            return Ok(false);
+        }
+        data.add_record(&record).map_err(to_err)?;
+    }
+    let buffer = data
+        .record(0)
+        .map_err(to_err)?
+        .array_buffer(id)
+        .map_err(to_err)?;
+    drop(data);
+    Ok(buffer.as_bytes().map_err(to_err)? == expected)
+}
