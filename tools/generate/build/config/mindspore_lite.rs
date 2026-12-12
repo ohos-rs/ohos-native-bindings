@@ -4,6 +4,7 @@ use super::SysConfig;
 
 pub const MINDSPORE_LITE: Lazy<SysConfig> = Lazy::new(|| SysConfig {
     name: "ohos-mindspore-lite-sys",
+    baseline: "12",
     headers: vec![
         "mindspore/context.h",
         "mindspore/data_type.h",

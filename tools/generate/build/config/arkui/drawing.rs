@@ -4,6 +4,7 @@ use crate::SysConfig;
 
 pub const DRAWING: Lazy<SysConfig> = Lazy::new(|| SysConfig {
     name: "ohos-native-drawing-sys",
+    baseline: "12",
     headers: vec![
         "native_drawing/drawing_bitmap.h",
         "native_drawing/drawing_brush.h",

@@ -1,13 +1,17 @@
-use std::collections::{BTreeMap, HashMap};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 
+#[path = "../build/api.rs"]
+mod api;
 #[path = "../build/feature_gates.rs"]
 mod feature_gates;
 #[path = "../build/header_since.rs"]
 mod header_since;
+#[path = "../build/manifest.rs"]
+mod manifest;
 
-const BASELINE_API_VERSION: u32 = 12;
+use api::{ApiVersion, API_26, BASELINE_API_VERSION};
 
-fn generate_fixture() -> (String, BTreeMap<String, u32>) {
+fn generate_fixture() -> (String, BTreeMap<String, ApiVersion>) {
     let headers = header_since::IncludedHeaders::default();
     let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/opaque_api.h");
     let raw = bindgen::Builder::default()
@@ -31,7 +35,7 @@ fn generate_fixture() -> (String, BTreeMap<String, u32>) {
     (raw, since)
 }
 
-fn gated_structs(source: &str) -> BTreeMap<String, u32> {
+fn gated_structs(source: &str) -> BTreeMap<String, ApiVersion> {
     let file = syn::parse_file(source).unwrap();
     let mut result = BTreeMap::new();
     for item in file.items {
@@ -56,9 +60,12 @@ fn gated_structs(source: &str) -> BTreeMap<String, u32> {
 #[test]
 fn nested_callback_infers_opaque_since_without_header_metadata() {
     let (raw, _) = generate_fixture();
-    let (output, _, usage) = feature_gates::add_feature_gates(&raw, &BTreeMap::new(), None);
-    assert_eq!(usage.get("ArkUI_ParallelGestureEvent"), Some(&26));
-    assert_eq!(gated_structs(&output)["ArkUI_ParallelGestureEvent"], 26);
+    let (output, _, usage) =
+        feature_gates::add_feature_gates(&raw, BASELINE_API_VERSION, &BTreeMap::new(), None);
+    assert!(output.contains(r#"#[cfg(feature = "api-26.0.0")]"#));
+    assert!(!output.contains(r#"#[cfg(feature = "api-26")]"#));
+    assert_eq!(usage.get("ArkUI_ParallelGestureEvent"), Some(&API_26));
+    assert_eq!(gated_structs(&output)["ArkUI_ParallelGestureEvent"], API_26);
 
     // Changing only the callback's layout must not change its dependencies.
     let start = raw.find("    pub setGestureParallelTo:").unwrap();
@@ -73,7 +80,8 @@ fn nested_callback_infers_opaque_since_without_header_metadata() {
             .join(" "),
         &raw[end..],
     );
-    let (compact_output, _, _) = feature_gates::add_feature_gates(&compact, &BTreeMap::new(), None);
+    let (compact_output, _, _) =
+        feature_gates::add_feature_gates(&compact, BASELINE_API_VERSION, &BTreeMap::new(), None);
     assert_eq!(gated_structs(&output), gated_structs(&compact_output));
 }
 
@@ -81,16 +89,17 @@ fn nested_callback_infers_opaque_since_without_header_metadata() {
 fn filtered_functions_do_not_erase_opaque_header_since() {
     let (raw, since) = generate_fixture();
     assert!(!raw.contains("OH_MetadataObjectExt_GetType"));
-    assert_eq!(since["OH_Camera_MetadataObjectExt"], 26);
+    assert_eq!(since["OH_Camera_MetadataObjectExt"], API_26);
 
     // Exercise both local and cross-crate passes, as the real generator does.
-    let (_, _, usage) = feature_gates::add_feature_gates(&raw, &since, None);
+    let (_, _, usage) = feature_gates::add_feature_gates(&raw, BASELINE_API_VERSION, &since, None);
     let mut global_usage = HashMap::new();
     feature_gates::merge_symbol_usage_min(&mut global_usage, &usage);
-    let (output, _, _) = feature_gates::add_feature_gates(&raw, &since, Some(&global_usage));
+    let (output, _, _) =
+        feature_gates::add_feature_gates(&raw, BASELINE_API_VERSION, &since, Some(&global_usage));
     let gates = gated_structs(&output);
-    assert_eq!(gates["ArkUI_ParallelGestureEvent"], 26);
-    assert_eq!(gates["OH_Camera_MetadataObjectExt"], 26);
+    assert_eq!(gates["ArkUI_ParallelGestureEvent"], API_26);
+    assert_eq!(gates["OH_Camera_MetadataObjectExt"], API_26);
     assert!(!output.contains("OH_MetadataObjectExt_GetType"));
 }
 
@@ -124,9 +133,10 @@ extern "C" {
     pub fn OH_Sample_Register(cb: OH_Sample_Listener) -> i32;
 }
 "#;
-    let (output, versions, _) = feature_gates::add_feature_gates(raw, &BTreeMap::new(), None);
-    assert!(versions.contains(&19));
-    assert!(versions.contains(&22));
+    let (output, versions, _) =
+        feature_gates::add_feature_gates(raw, BASELINE_API_VERSION, &BTreeMap::new(), None);
+    assert!(versions.contains(&ApiVersion(19, None)));
+    assert!(versions.contains(&ApiVersion(22, None)));
     let file = syn::parse_file(&output).unwrap();
     let has_api_cfg = |attrs: &[syn::Attribute], expected: &str| {
         attrs.iter().any(|attr| {
@@ -176,4 +186,77 @@ extern "C" {
     }
     assert!(saw_start_ex);
     assert!(saw_register);
+}
+
+#[test]
+fn baseline_and_patch_gates_preserve_exact_sdk_versions() {
+    let (raw, since) = generate_fixture();
+    let patch = "26.0.1".parse::<ApiVersion>().unwrap();
+    for baseline in [API_26, patch] {
+        let (output, versions, _) = feature_gates::add_feature_gates(&raw, baseline, &since, None);
+        assert!(versions.is_empty());
+        assert!(!output.contains("cfg(feature = \"api-"));
+        assert!(output.contains("pub setGestureParallelTo"));
+    }
+
+    let updated = raw.replace(
+        "Callback setter. @since 26.0.0",
+        "Callback setter. @since 26.0.1",
+    );
+    let (output, versions, _) = feature_gates::add_feature_gates(&updated, API_26, &since, None);
+    assert_eq!(versions, BTreeSet::from([patch]));
+    assert!(output.contains("    #[cfg(feature = \"api-26.0.1\")]\n    pub setGestureParallelTo"));
+}
+
+#[test]
+fn only_versions_above_the_baseline_get_features_and_aliases() {
+    use std::fs;
+    use std::path::Path;
+    use toml_edit::DocumentMut;
+
+    let path = Path::new(env!("CARGO_TARGET_TMPDIR")).join("usb-ddk.toml");
+    fs::write(
+        &path,
+        include_str!("../../../sys/ohos-usb-ddk-sys/Cargo.toml"),
+    )
+    .unwrap();
+    let patch = "26.0.1".parse::<ApiVersion>().unwrap();
+    let api18 = ApiVersion(18, None);
+    let versions = BTreeSet::from([
+        ApiVersion(17, None),
+        api18,
+        ApiVersion(19, None),
+        API_26,
+        patch,
+    ]);
+    manifest::sync_manifest_api_features(&path, api18, &versions, &HashMap::new()).unwrap();
+    let manifest = fs::read_to_string(&path)
+        .unwrap()
+        .parse::<DocumentMut>()
+        .unwrap();
+    let features = &manifest["features"];
+    assert!(features.get("api-17").is_none());
+    assert!(features.get("api-18").is_none());
+    assert!(features["api-19"].as_array().unwrap().is_empty());
+    assert_eq!(features["api-26.0.0"][0].as_str(), Some("api-19"));
+    assert_eq!(features["api-26"][0].as_str(), Some("api-26.0.0"));
+    assert_eq!(features["api-26.0.1"][0].as_str(), Some("api-26.0.0"));
+
+    manifest::sync_manifest_api_features(&path, API_26, &versions, &HashMap::new()).unwrap();
+    let manifest = fs::read_to_string(&path)
+        .unwrap()
+        .parse::<DocumentMut>()
+        .unwrap();
+    let features = manifest["features"].as_table().unwrap();
+    assert_eq!(features.len(), 2);
+    assert!(features["api-26.0.1"].as_array().unwrap().is_empty());
+
+    manifest::sync_manifest_api_features(&path, patch, &versions, &HashMap::new()).unwrap();
+    let manifest = fs::read_to_string(&path)
+        .unwrap()
+        .parse::<DocumentMut>()
+        .unwrap();
+    let features = manifest["features"].as_table().unwrap();
+    assert_eq!(features.len(), 1);
+    assert!(features["default"].as_array().unwrap().is_empty());
 }

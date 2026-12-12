@@ -56,18 +56,43 @@ const nativePackages = workspace.packages
   )
   .sort((a, b) => a.name.localeCompare(b.name, "en"));
 
+// Keep api-26 and api-26.0.0 as separate build cases, followed by api-26.0.1.
+const apiFeatures = [...new Set(nativePackages.flatMap((pkg) => Object.keys(pkg.features)))]
+  .filter((feature) => /^api-\d+(?:\.\d+\.\d+)?$/.test(feature))
+  .sort(new Intl.Collator("en", { numeric: true }).compare);
+
+function apiLevel(label) {
+  // Zero is the default API 12 baseline. Accept dependency paths and matrix labels.
+  const feature = label.split(" ")[0].split("/").at(-1);
+  return apiFeatures.indexOf(feature === "api-26.0.0" ? "api-26" : feature) + 1;
+}
+
 // Check declared edges, not only a unified build: a sibling dependency can
 // otherwise hide a missing API forward by enabling the feature transitively.
 const packagesByName = new Map(nativePackages.map((pkg) => [pkg.name, pkg]));
 const forwardingErrors = [];
 let forwardedEdges = 0;
 for (const pkg of nativePackages) {
-  for (const [feature, enabled] of Object.entries(pkg.features)) {
-    const api = /^api-(\d+)$/.exec(feature);
-    if (!api) continue;
-    const previous = `api-${Number(api[1]) - 1}`;
-    if (Number(api[1]) > 13 && !enabled.includes(previous)) {
-      forwardingErrors.push(`${pkg.name}/${feature} must inherit ${previous}`);
+  // Each package starts at its own baseline. The compatibility alias is
+  // checked independently and never becomes the parent of a later release.
+  const hasFullVersion = Object.hasOwn(pkg.features, "api-26.0.0");
+  if (hasFullVersion && !Object.hasOwn(pkg.features, "api-26")) {
+    forwardingErrors.push(`${pkg.name} must expose api-26 as an alias for api-26.0.0`);
+  }
+  let previous;
+  for (const feature of apiFeatures) {
+    const enabled = pkg.features[feature];
+    if (!enabled) continue;
+    const alias = hasFullVersion && feature === "api-26";
+    const parent = alias ? "api-26.0.0" : previous;
+    if (parent && !enabled.includes(parent)) {
+      forwardingErrors.push(`${pkg.name}/${feature} must inherit ${parent}`);
+    }
+    if (!alias) previous = feature;
+    for (const entry of enabled) {
+      if (apiLevel(entry) > apiLevel(feature)) {
+        forwardingErrors.push(`${pkg.name}/${feature} must not enable newer API ${entry}`);
+      }
     }
     for (const dependency of pkg.dependencies) {
       if (dependency.kind !== null) continue;
@@ -108,12 +133,12 @@ for (const name of values.package ?? []) {
 // Some non-API features have an API floor (for example net-stack's http
 // enables api-20). Do not let them silently raise a lower-level check.
 function minimumApi(pkg, feature, seen = new Set()) {
-  if (seen.has(feature)) return 12;
+  if (seen.has(feature)) return 0;
   seen.add(feature);
-  const api = /(?:^|\/)api-(\d+)$/.exec(feature);
-  if (api) return Number(api[1]);
+  const level = apiLevel(feature);
+  if (level) return level;
   return Math.max(
-    12,
+    0,
     ...(pkg.features[feature] ?? []).map((dependency) => minimumApi(pkg, dependency, seen)),
   );
 }
@@ -131,20 +156,18 @@ for (const pkg of packages) {
     const capabilities = Object.keys(pkg.features)
       .filter((feature) => feature !== "default" && !feature.startsWith("api-"))
       .sort();
-    const baseline = capabilities.filter((feature) => minimumApi(pkg, feature) <= 12);
+    const baseline = capabilities.filter((feature) => minimumApi(pkg, feature) === 0);
     if (baseline.length) {
       configurations.push([
         "capabilities",
         ["--no-default-features", "--features", baseline.join(",")],
       ]);
     }
-    const apiFeatures = Object.keys(pkg.features)
-      .filter((feature) => /^api-\d+$/.test(feature))
-      .sort((a, b) => Number(a.slice(4)) - Number(b.slice(4)));
     for (const feature of apiFeatures) {
+      if (!pkg.features[feature]) continue;
       configurations.push([feature, ["--no-default-features", "--features", feature]]);
       const enabled = capabilities.filter(
-        (capability) => minimumApi(pkg, capability) <= Number(feature.slice(4)),
+        (capability) => minimumApi(pkg, capability) <= apiLevel(feature),
       );
       if (enabled.length) {
         configurations.push([
@@ -173,9 +196,6 @@ if (values.lint && !values.package) {
 }
 
 // Finish each API level across the crates before moving to the next level.
-function apiLevel(label) {
-  return Number(/^api-(\d+)/.exec(label)?.[1] ?? 0);
-}
 plannedChecks.sort((a, b) => apiLevel(a.label) - apiLevel(b.label));
 for (const { pkg, label, featureArgs } of plannedChecks) {
   // Separate invocations prevent examples and other crates from enabling

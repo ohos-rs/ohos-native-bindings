@@ -4,6 +4,7 @@ use crate::SysConfig;
 
 pub const UDMF: Lazy<SysConfig> = Lazy::new(|| SysConfig {
     name: "ohos-udmf-sys",
+    baseline: "12",
     headers: vec![
         "database/udmf/udmf.h",
         "database/udmf/udmf_err_code.h",

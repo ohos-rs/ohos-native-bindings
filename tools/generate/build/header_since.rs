@@ -7,6 +7,8 @@ use std::rc::Rc;
 use anyhow::Context;
 use regex::Regex;
 
+use super::api::ApiVersion;
+
 /// Records dependencies without doing IO inside bindgen's parse callbacks.
 #[derive(Clone, Debug, Default)]
 pub(crate) struct IncludedHeaders(Rc<RefCell<BTreeSet<PathBuf>>>);
@@ -25,10 +27,9 @@ impl bindgen::callbacks::ParseCallbacks for IncludedHeaders {
 
 /// Caches forward-declaration annotations once per header across all sys crates.
 pub(crate) struct HeaderSinceInventory {
-    headers: BTreeMap<PathBuf, BTreeMap<String, u32>>,
+    headers: BTreeMap<PathBuf, BTreeMap<String, ApiVersion>>,
     comments: Regex,
     declaration: Regex,
-    since: Regex,
 }
 
 impl Default for HeaderSinceInventory {
@@ -40,7 +41,6 @@ impl Default for HeaderSinceInventory {
                 r"^\s*(?:typedef\s+)?(?:struct|union)\s+([A-Za-z_]\w*)\s*(?:\*\s*)*(?:([A-Za-z_]\w*)\s*)?;",
             )
             .unwrap(),
-            since: Regex::new(r"[@\\]since\s+(\d+)").unwrap(),
         }
     }
 }
@@ -49,7 +49,7 @@ impl HeaderSinceInventory {
     pub(crate) fn for_headers(
         &mut self,
         paths: Vec<PathBuf>,
-    ) -> anyhow::Result<BTreeMap<String, u32>> {
+    ) -> anyhow::Result<BTreeMap<String, ApiVersion>> {
         let mut result = BTreeMap::new();
         for path in paths {
             let path = path
@@ -65,14 +65,14 @@ impl HeaderSinceInventory {
             for (name, since) in &self.headers[&path] {
                 result
                     .entry(name.clone())
-                    .and_modify(|current: &mut u32| *current = (*current).min(*since))
+                    .and_modify(|current: &mut ApiVersion| *current = (*current).min(*since))
                     .or_insert(*since);
             }
         }
         Ok(result)
     }
 
-    fn parse(&self, source: &str) -> BTreeMap<String, u32> {
+    fn parse(&self, source: &str) -> BTreeMap<String, ApiVersion> {
         let mut result = BTreeMap::new();
         for comment in self.comments.find_iter(source) {
             if !comment.as_str().starts_with("/**") && !comment.as_str().starts_with("/*!") {
@@ -83,19 +83,14 @@ impl HeaderSinceInventory {
             let Some(declaration) = self.declaration.captures(&source[comment.end()..]) else {
                 continue;
             };
-            let Some(since) = self
-                .since
-                .captures_iter(comment.as_str())
-                .filter_map(|capture| capture[1].parse::<u32>().ok())
-                .min()
-            else {
+            let Some(since) = ApiVersion::since(comment.as_str()) else {
                 continue;
             };
             // Bindgen can retain either the record tag or its typedef name.
             for name in declaration.iter().skip(1).flatten() {
                 result
                     .entry(name.as_str().to_owned())
-                    .and_modify(|current: &mut u32| *current = (*current).min(since))
+                    .and_modify(|current: &mut ApiVersion| *current = (*current).min(since))
                     .or_insert(since);
             }
         }
@@ -117,14 +112,14 @@ typedef struct Record Record;
 /*! @since 18 */
 typedef struct Data__
     *Data;
-/** @since 20 */
+/** @since 26.0.1 */
 union Storage;
 ";
         let since = HeaderSinceInventory::default().parse(source);
-        assert_eq!(since["Record"], 24);
-        assert_eq!(since["Data__"], 18);
-        assert_eq!(since["Data"], 18);
-        assert_eq!(since["Storage"], 20);
+        assert_eq!(since["Record"].to_string(), "24");
+        assert_eq!(since["Data__"].to_string(), "18");
+        assert_eq!(since["Data"].to_string(), "18");
+        assert_eq!(since["Storage"].to_string(), "26.0.1");
     }
 
     #[test]

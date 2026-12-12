@@ -4,6 +4,7 @@ use super::SysConfig;
 
 pub const BUNDLE: Lazy<SysConfig> = Lazy::new(|| SysConfig {
     name: "ohos-bundle-sys",
+    baseline: "12",
     headers: vec!["bundle/native_interface_bundle.h"],
     white_list: vec![
         "BundleManager_.*",

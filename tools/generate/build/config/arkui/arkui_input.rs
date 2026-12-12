@@ -4,6 +4,7 @@ use crate::config::SysConfig;
 
 pub const ARKUI_INPUT: Lazy<SysConfig> = Lazy::new(|| SysConfig {
     name: "ohos-arkui-input-sys",
+    baseline: "12",
     headers: vec!["arkui/ui_input_event.h", "arkui/native_interface.h"],
     white_list: vec![
         ".*UIInputEvent.*",

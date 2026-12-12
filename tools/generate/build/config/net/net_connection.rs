@@ -4,6 +4,7 @@ use super::super::SysConfig;
 
 pub const NET_CONNECTION: Lazy<SysConfig> = Lazy::new(|| SysConfig {
     name: "ohos-net-connection-sys",
+    baseline: "12",
     headers: vec![
         "network/netmanager/net_connection_type.h",
         "network/netmanager/net_connection.h",

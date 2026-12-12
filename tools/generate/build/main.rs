@@ -1,24 +1,19 @@
-#![allow(clippy::declare_interior_mutable_const)]
-#![allow(clippy::borrow_interior_mutable_const)]
-#![allow(clippy::module_inception)]
-
 use crate::config::SysConfig;
 use anyhow::Error;
 use once_cell::sync::Lazy;
-use regex::Regex;
-use std::collections::{BTreeMap, HashMap};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::env;
 use std::fs;
 use std::path::Path;
 use std::process::Command;
 
-/// Baseline API version - versions <= this don't need feature gates
-const BASELINE_API_VERSION: u32 = 12;
-
+mod api;
 mod config;
 mod feature_gates;
 mod header_since;
+mod manifest;
 
+use api::{ApiVersion, API_26, BASELINE_API_VERSION};
 use feature_gates::{add_feature_gates, merge_symbol_usage_min};
 use header_since::{HeaderSinceInventory, IncludedHeaders};
 
@@ -95,101 +90,11 @@ description = "OpenHarmony's {description} sys binding for rust"
 
 [features]
 default = []
-api-13  = []
-api-14  = ["api-13"]
-api-15  = ["api-14"]
-api-16  = ["api-15"]
-api-17  = ["api-16"]
-api-18  = ["api-17"]
-api-19  = ["api-18"]
-api-20  = ["api-19"]
-api-21  = ["api-20"]
-api-22  = ["api-21"]
-api-23  = ["api-22"]
-api-24  = ["api-23"]
-api-25  = ["api-24"]
-api-26  = ["api-25"]
 
 [lints]
 workspace = true
 "#,
     )
-}
-
-fn max_manifest_api_feature(content: &str) -> Option<u32> {
-    let api_feature_re = Regex::new(r"(?m)^api-(\d+)\s*=").unwrap();
-    api_feature_re
-        .captures_iter(content)
-        .filter_map(|capture| capture[1].parse::<u32>().ok())
-        .max()
-}
-
-fn manifest_feature_entry(content: &str, version: u32) -> Option<(usize, usize)> {
-    let feature_re = Regex::new(&format!(r"(?m)^api-{version}\s*=")).unwrap();
-    let start = feature_re.find(content)?.start();
-    let mut end = start;
-    let mut bracket_depth = 0_i32;
-    let mut saw_bracket = false;
-
-    for line in content[start..].split_inclusive('\n') {
-        for ch in line.chars() {
-            match ch {
-                '[' => {
-                    saw_bracket = true;
-                    bracket_depth += 1;
-                }
-                ']' => bracket_depth -= 1,
-                _ => {}
-            }
-        }
-        end += line.len();
-        if saw_bracket && bracket_depth == 0 {
-            return Some((start, end));
-        }
-    }
-
-    (saw_bracket && bracket_depth == 0).then_some((start, end))
-}
-
-fn sync_manifest_api_features(path: &Path, target_version: u32) -> anyhow::Result<()> {
-    let mut content = fs::read_to_string(path)?;
-    let original = content.clone();
-
-    loop {
-        let current_version = max_manifest_api_feature(&content).ok_or_else(|| {
-            Error::msg(format!(
-                "No API feature entries found in {}",
-                path.display()
-            ))
-        })?;
-        if current_version >= target_version {
-            break;
-        }
-
-        let (start, end) = manifest_feature_entry(&content, current_version).ok_or_else(|| {
-            Error::msg(format!(
-                "Could not locate api-{current_version} feature entry in {}",
-                path.display()
-            ))
-        })?;
-        let next_version = current_version + 1;
-        let mut next_entry = content[start..end].replace(
-            &format!("api-{current_version}"),
-            &format!("api-{next_version}"),
-        );
-        if current_version > BASELINE_API_VERSION + 1 {
-            next_entry = next_entry.replace(
-                &format!("\"api-{}\"", current_version - 1),
-                &format!("\"api-{current_version}\""),
-            );
-        }
-        content.insert_str(end, &next_entry);
-    }
-
-    if content != original {
-        fs::write(path, content)?;
-    }
-    Ok(())
 }
 
 fn sys_crate_folder(config: &SysConfig) -> anyhow::Result<std::path::PathBuf> {
@@ -206,7 +111,7 @@ fn sys_crate_folder(config: &SysConfig) -> anyhow::Result<std::path::PathBuf> {
 fn generate_code(
     config: &SysConfig,
     header_inventory: &mut HeaderSinceInventory,
-) -> anyhow::Result<(std::path::PathBuf, BTreeMap<String, u32>)> {
+) -> anyhow::Result<(std::path::PathBuf, BTreeMap<String, ApiVersion>)> {
     let basic_folder = sys_crate_folder(config)?;
 
     let mut created_new_crate = false;
@@ -353,6 +258,25 @@ fn main() {
         !configs.is_empty(),
         "No registered sys configuration matched OHOS_BINDINGS_GENERATE_ONLY"
     );
+    // API 12 is implicit. Preserve the historical API chain through 26.0.0,
+    // then include the exact releases present in the SDK and config.
+    let mut versions: BTreeSet<_> = (BASELINE_API_VERSION.0 + 1..API_26.0)
+        .map(|major| ApiVersion(major, None))
+        .collect();
+    versions.insert(API_26);
+    let mut baselines: HashMap<_, ApiVersion> = CONFIG
+        .iter()
+        .map(|config| {
+            let version = config
+                .baseline
+                .parse::<ApiVersion>()
+                .expect("invalid sys baseline")
+                .max(BASELINE_API_VERSION);
+            versions.insert(version);
+            (config.name, version)
+        })
+        .collect();
+
     let mut failed_configs = Vec::new();
     let mut generated_files = Vec::new();
     configs
@@ -372,7 +296,8 @@ fn main() {
     for (name, output_file, header_since) in generated_files {
         match fs::read_to_string(&output_file) {
             Ok(content) => {
-                let (_, _, local_usage_min) = add_feature_gates(&content, &header_since, None);
+                let (_, _, local_usage_min) =
+                    add_feature_gates(&content, baselines[name], &header_since, None);
                 merge_symbol_usage_min(&mut global_symbol_usage_min, &local_usage_min);
                 raw_outputs.push((name, output_file, content, header_since));
             }
@@ -383,13 +308,14 @@ fn main() {
         }
     }
 
-    let mut max_generated_api_version = BASELINE_API_VERSION;
     for (name, output_file, content, header_since) in raw_outputs {
-        let (processed_content, api_versions, _) =
-            add_feature_gates(&content, &header_since, Some(&global_symbol_usage_min));
-        if let Some(version) = api_versions.last() {
-            max_generated_api_version = max_generated_api_version.max(*version);
-        }
+        let (processed_content, api_versions, _) = add_feature_gates(
+            &content,
+            baselines[name],
+            &header_since,
+            Some(&global_symbol_usage_min),
+        );
+        versions.extend(api_versions);
         if let Err(e) = fs::write(&output_file, processed_content) {
             eprintln!("Failed to write generated code for {}: {}", name, e);
             failed_configs.push(name);
@@ -399,7 +325,13 @@ fn main() {
         }
     }
 
+    baselines.retain(|name, _| {
+        configs.iter().any(|config| config.name == *name) && !failed_configs.contains(name)
+    });
     for config in &configs {
+        if !baselines.contains_key(config.name) {
+            continue;
+        }
         let manifest_path = match sys_crate_folder(config) {
             Ok(crate_dir) => crate_dir.join("Cargo.toml"),
             Err(e) => {
@@ -411,7 +343,12 @@ fn main() {
                 continue;
             }
         };
-        if let Err(e) = sync_manifest_api_features(&manifest_path, max_generated_api_version) {
+        if let Err(e) = manifest::sync_manifest_api_features(
+            &manifest_path,
+            baselines[config.name],
+            &versions,
+            &baselines,
+        ) {
             eprintln!(
                 "Failed to synchronize API features for {}: {}",
                 manifest_path.display(),

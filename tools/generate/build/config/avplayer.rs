@@ -2,6 +2,7 @@ use crate::SysConfig;
 use once_cell::sync::Lazy;
 pub const AVPLAYER: Lazy<SysConfig> = Lazy::new(|| SysConfig {
     name: "ohos-avplayer-sys",
+    baseline: "12",
     headers: vec![
         "multimedia/player_framework/avplayer.h",
         "multimedia/player_framework/native_avformat.h",

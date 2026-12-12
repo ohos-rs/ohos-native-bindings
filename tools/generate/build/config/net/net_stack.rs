@@ -4,6 +4,7 @@ use super::super::SysConfig;
 
 pub const NET_STACK: Lazy<SysConfig> = Lazy::new(|| SysConfig {
     name: "ohos-net-stack-sys",
+    baseline: "12",
     headers: vec![
         "stdint.h",
         "stddef.h",

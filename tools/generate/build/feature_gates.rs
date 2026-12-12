@@ -3,16 +3,17 @@ use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use regex::Regex;
 use syn::parse::Parser;
 
-use super::BASELINE_API_VERSION;
+use super::api::{ApiVersion, BASELINE_API_VERSION};
 
 /// Adds `#[cfg(feature = "api-XX")]` attributes based on `@since XX` annotations in doc comments.
-/// Only adds feature gates for API versions > BASELINE_API_VERSION.
+/// The configured baseline and all earlier declarations are available by default.
 /// Returns the processed content and a set of API versions found (> baseline).
 pub(crate) fn add_feature_gates(
     content: &str,
-    header_since: &BTreeMap<String, u32>,
-    global_symbol_usage_min: Option<&HashMap<String, u32>>,
-) -> (String, BTreeSet<u32>, HashMap<String, u32>) {
+    baseline: ApiVersion,
+    header_since: &BTreeMap<String, ApiVersion>,
+    global_symbol_usage_min: Option<&HashMap<String, ApiVersion>>,
+) -> (String, BTreeSet<ApiVersion>, HashMap<String, ApiVersion>) {
     let fn_re = Regex::new(r"^pub fn\s+([A-Za-z_]\w*)\s*\(").unwrap();
     let const_re = Regex::new(r"^pub const\s+([A-Za-z_]\w*)\b").unwrap();
     let const_with_type_re =
@@ -59,7 +60,7 @@ pub(crate) fn add_feature_gates(
         .filter_map(|l| self_alias_re.captures(l.trim()))
         .map(|c| (c[2].to_string(), c[1].to_string()))
         .collect();
-    let mut min_since_by_key: HashMap<String, u32> = opaque_names
+    let mut min_since_by_key: HashMap<String, ApiVersion> = opaque_names
         .iter()
         .filter_map(|name| {
             header_since
@@ -94,7 +95,10 @@ pub(crate) fn add_feature_gates(
             }
         }
 
-        let item_since = parse_min_since(&attrs);
+        let item_since = attrs
+            .iter()
+            .filter_map(|line| ApiVersion::since(line))
+            .min();
         let key = declarations.key(trimmed, &composite.current_name);
         if let Some(key) = key {
             declaration_infos.push(DeclarationInfo {
@@ -127,7 +131,7 @@ pub(crate) fn add_feature_gates(
                 || key.starts_with("struct:")
                 || key.starts_with("enum:")
             {
-                let version = BASELINE_API_VERSION;
+                let version = baseline;
                 let entry = min_since_by_key.entry(key.clone()).or_insert(version);
                 if version < *entry {
                     *entry = version;
@@ -184,6 +188,17 @@ pub(crate) fn add_feature_gates(
     let symbol_since = build_symbol_since_map(&min_since_by_key);
     let mut result = Vec::with_capacity(lines.len());
     let mut api_versions = BTreeSet::new();
+    // Apply the same cutoff after all documentation and type dependencies
+    // have been resolved, including multiline signatures and constants.
+    let mut gate = |attrs: &mut Vec<String>, indent: &str, since: Option<ApiVersion>| {
+        let Some(version) = since.filter(|v| *v > baseline) else {
+            return;
+        };
+        if !has_api_cfg(attrs) {
+            insert_cfg_after_doc_attrs(attrs, indent, version);
+            api_versions.insert(version);
+        }
+    };
     let mut attrs = Vec::new();
     let mut composite = CompositeState::default();
     let mut pending_const: Option<PendingConst> = None;
@@ -192,13 +207,16 @@ pub(crate) fn add_feature_gates(
         let trimmed = line.trim();
 
         if let Some(mut pending) = pending_decl.take() {
-            pending.dep_since = merge_doc_and_dep_since(
-                pending.dep_since,
-                infer_since_from_references(trimmed, &symbol_since, &ident_re),
-            );
+            pending.target_since = pending.target_since.max(infer_since_from_references(
+                trimmed,
+                &symbol_since,
+                &ident_re,
+            ));
             pending.lines.push((*line).to_string());
             if pending.kind.is_complete(&pending.lines.join("\n")) {
-                emit_pending_decl(&mut result, &mut api_versions, pending);
+                gate(&mut pending.attrs, &pending.indent, pending.target_since);
+                result.extend(pending.attrs);
+                result.extend(pending.lines);
             } else {
                 pending_decl = Some(pending);
             }
@@ -206,30 +224,23 @@ pub(crate) fn add_feature_gates(
             continue;
         }
 
-        if let Some(pending) = pending_const.take() {
-            if let Some(cap) = const_type_line_re.captures(trimmed) {
-                let inferred = infer_type_since(&cap[1], &min_since_by_key);
-                emit_with_cfg(
-                    &mut result,
-                    &mut api_versions,
-                    pending.attrs,
-                    pending.line,
-                    &pending.indent,
-                    pending.target_since.or(inferred),
-                );
+        if let Some(mut pending) = pending_const.take() {
+            let type_line = const_type_line_re.captures(trimmed);
+            let inferred = type_line
+                .as_ref()
+                .and_then(|cap| infer_type_since(&cap[1], &min_since_by_key));
+            gate(
+                &mut pending.attrs,
+                &pending.indent,
+                pending.target_since.max(inferred),
+            );
+            result.extend(pending.attrs);
+            result.push(pending.line);
+            if type_line.is_some() {
                 result.push((*line).to_string());
                 composite.update(trimmed, &struct_re, &enum_re);
                 continue;
             }
-
-            emit_with_cfg(
-                &mut result,
-                &mut api_versions,
-                pending.attrs,
-                pending.line,
-                &pending.indent,
-                pending.target_since,
-            );
         }
 
         if trimmed.starts_with("#[") {
@@ -238,7 +249,10 @@ pub(crate) fn add_feature_gates(
         }
 
         let item_key = declarations.key(trimmed, &composite.current_name);
-        let local_since = parse_min_since_owned(&attrs);
+        let local_since = attrs
+            .iter()
+            .filter_map(|line| ApiVersion::since(line))
+            .min();
         let mut grouped_since = item_key
             .as_ref()
             .and_then(|key| min_since_by_key.get(key))
@@ -280,7 +294,7 @@ pub(crate) fn add_feature_gates(
             (None, None) => None,
         };
         let dep_since = infer_since_from_references(trimmed, &symbol_since, &ident_re);
-        let target_since = merge_doc_and_dep_since(since_from_docs, dep_since);
+        let target_since = since_from_docs.max(dep_since);
 
         if let Some(key) = item_key.as_deref() {
             if !key.starts_with("const:") {
@@ -292,8 +306,7 @@ pub(crate) fn add_feature_gates(
                             attrs: std::mem::take(&mut attrs),
                             lines: vec![(*line).to_string()],
                             indent: indent_str,
-                            doc_since: since_from_docs,
-                            dep_since,
+                            target_since,
                             kind,
                         });
                         composite.update(trimmed, &struct_re, &enum_re);
@@ -301,14 +314,11 @@ pub(crate) fn add_feature_gates(
                     }
                 }
 
-                if let Some(version) = target_since {
-                    if version > BASELINE_API_VERSION && !has_api_cfg(&attrs) {
-                        let indent = line.len() - trimmed.len();
-                        let indent_str = &line[..indent];
-                        insert_cfg_after_doc_attrs(&mut attrs, indent_str, version);
-                        api_versions.insert(version);
-                    }
-                }
+                gate(
+                    &mut attrs,
+                    &line[..line.len() - trimmed.len()],
+                    target_since,
+                );
             }
         }
 
@@ -327,21 +337,10 @@ pub(crate) fn add_feature_gates(
                 continue;
             }
 
-            if let Some(cap) = const_with_type_re.captures(trimmed) {
-                let inferred = infer_type_since(&cap[1], &min_since_by_key);
-                let final_since = merge_doc_and_dep_since(target_since, inferred);
-                let const_attrs = std::mem::take(&mut attrs);
-                emit_with_cfg(
-                    &mut result,
-                    &mut api_versions,
-                    const_attrs,
-                    (*line).to_string(),
-                    &indent_str,
-                    final_since,
-                );
-                composite.update(trimmed, &struct_re, &enum_re);
-                continue;
-            }
+            let inferred = const_with_type_re
+                .captures(trimmed)
+                .and_then(|cap| infer_type_since(&cap[1], &min_since_by_key));
+            gate(&mut attrs, &indent_str, target_since.max(inferred));
         }
 
         result.append(&mut attrs);
@@ -349,26 +348,23 @@ pub(crate) fn add_feature_gates(
         composite.update(trimmed, &struct_re, &enum_re);
     }
 
-    if let Some(pending) = pending_const.take() {
-        emit_with_cfg(
-            &mut result,
-            &mut api_versions,
-            pending.attrs,
-            pending.line,
-            &pending.indent,
-            pending.target_since,
-        );
+    if let Some(mut pending) = pending_const {
+        gate(&mut pending.attrs, &pending.indent, pending.target_since);
+        result.extend(pending.attrs);
+        result.push(pending.line);
     }
 
-    if let Some(pending) = pending_decl.take() {
-        emit_pending_decl(&mut result, &mut api_versions, pending);
+    if let Some(mut pending) = pending_decl {
+        gate(&mut pending.attrs, &pending.indent, pending.target_since);
+        result.extend(pending.attrs);
+        result.extend(pending.lines);
     }
 
     if !attrs.is_empty() {
         result.extend(attrs);
     }
 
-    let normalized = normalize_cfg_lines(result);
+    let normalized = normalize_cfg_lines(result, baseline);
     let normalized = insert_stable_aliases_for_bindgen_types(normalized);
     (normalized.join("\n"), api_versions, symbol_usage_min)
 }
@@ -377,18 +373,18 @@ struct PendingConst {
     attrs: Vec<String>,
     line: String,
     indent: String,
-    target_since: Option<u32>,
+    target_since: Option<ApiVersion>,
 }
 
 struct DeclarationInfo {
     key: String,
-    local_since: Option<u32>,
+    local_since: Option<ApiVersion>,
     text: String,
 }
 
 struct PendingDeclInfo {
     key: String,
-    local_since: Option<u32>,
+    local_since: Option<ApiVersion>,
     lines: Vec<String>,
     kind: DeclarationKind,
 }
@@ -397,8 +393,7 @@ struct PendingDecl {
     attrs: Vec<String>,
     lines: Vec<String>,
     indent: String,
-    doc_since: Option<u32>,
-    dep_since: Option<u32>,
+    target_since: Option<ApiVersion>,
     kind: DeclarationKind,
 }
 
@@ -432,44 +427,16 @@ impl CompositeState {
     }
 }
 
-fn parse_min_since(attrs: &[&str]) -> Option<u32> {
-    attrs
-        .iter()
-        .filter_map(|line| parse_since_value(line))
-        .min()
-}
-
-fn parse_min_since_owned(attrs: &[String]) -> Option<u32> {
-    attrs
-        .iter()
-        .filter_map(|line| parse_since_value(line))
-        .min()
-}
-
-fn parse_since_value(line: &str) -> Option<u32> {
-    let pos = line.find("@since")?;
-    let mut chars = line[pos + "@since".len()..].chars().peekable();
-    while matches!(chars.peek(), Some(c) if c.is_whitespace()) {
-        chars.next();
-    }
-    let mut digits = String::new();
-    while matches!(chars.peek(), Some(c) if c.is_ascii_digit()) {
-        digits.push(chars.next().unwrap());
-    }
-    if digits.is_empty() {
-        None
-    } else {
-        digits.parse::<u32>().ok()
-    }
-}
-
 fn has_api_cfg(attrs: &[String]) -> bool {
     attrs
         .iter()
         .any(|line| line.contains("#[cfg(") && line.contains("feature = \"api-"))
 }
 
-fn infer_type_since(type_name: &str, min_since_by_key: &HashMap<String, u32>) -> Option<u32> {
+fn infer_type_since(
+    type_name: &str,
+    min_since_by_key: &HashMap<String, ApiVersion>,
+) -> Option<ApiVersion> {
     let type_key = format!("type:{type_name}");
     let enum_key = format!("enum:{type_name}");
     match (
@@ -481,40 +448,6 @@ fn infer_type_since(type_name: &str, min_since_by_key: &HashMap<String, u32>) ->
         (None, Some(b)) => Some(b),
         (None, None) => None,
     }
-}
-
-fn emit_with_cfg(
-    result: &mut Vec<String>,
-    api_versions: &mut BTreeSet<u32>,
-    mut attrs: Vec<String>,
-    line: String,
-    indent: &str,
-    since: Option<u32>,
-) {
-    if let Some(version) = since {
-        if version > BASELINE_API_VERSION && !has_api_cfg(&attrs) {
-            insert_cfg_after_doc_attrs(&mut attrs, indent, version);
-            api_versions.insert(version);
-        }
-    }
-    result.extend(attrs);
-    result.push(line);
-}
-
-fn emit_pending_decl(
-    result: &mut Vec<String>,
-    api_versions: &mut BTreeSet<u32>,
-    mut pending: PendingDecl,
-) {
-    let since = merge_doc_and_dep_since(pending.doc_since, pending.dep_since);
-    if let Some(version) = since {
-        if version > BASELINE_API_VERSION && !has_api_cfg(&pending.attrs) {
-            insert_cfg_after_doc_attrs(&mut pending.attrs, &pending.indent, version);
-            api_versions.insert(version);
-        }
-    }
-    result.extend(pending.attrs);
-    result.extend(pending.lines);
 }
 
 #[derive(Clone, Copy)]
@@ -563,7 +496,7 @@ impl DeclarationKind {
     }
 }
 
-fn insert_cfg_after_doc_attrs(attrs: &mut Vec<String>, indent: &str, version: u32) {
+fn insert_cfg_after_doc_attrs(attrs: &mut Vec<String>, indent: &str, version: ApiVersion) {
     let cfg_line = format!("{indent}#[cfg(feature = \"api-{version}\")]");
     let insert_at = attrs
         .iter()
@@ -585,7 +518,7 @@ fn is_anonymous_bindgen_key(key: &str) -> bool {
 /// which fails to compile below the members' API level.
 fn inherit_anonymous_composite_since(
     declarations: &[DeclarationInfo],
-    min_since_by_key: &mut HashMap<String, u32>,
+    min_since_by_key: &mut HashMap<String, ApiVersion>,
 ) {
     for decl in declarations {
         if !is_anonymous_bindgen_key(&decl.key) || decl.local_since.is_some() {
@@ -610,7 +543,10 @@ fn inherit_anonymous_composite_since(
 
 /// Gives `pub use self::X as Y;` aliases the `@since` of the type they alias.
 /// Looks a symbol name up under every key kind a type can be declared with.
-fn since_of_type_name(name: &str, min_since_by_key: &HashMap<String, u32>) -> Option<u32> {
+fn since_of_type_name(
+    name: &str,
+    min_since_by_key: &HashMap<String, ApiVersion>,
+) -> Option<ApiVersion> {
     ["type:", "struct:", "enum:"]
         .iter()
         .find_map(|k| min_since_by_key.get(&format!("{k}{name}")).copied())
@@ -622,7 +558,7 @@ fn since_of_type_name(name: &str, min_since_by_key: &HashMap<String, u32>) -> Op
 /// as a struct or enum rather than a plain type alias.
 fn inherit_self_alias_since(
     self_aliases: &HashMap<String, String>,
-    min_since_by_key: &mut HashMap<String, u32>,
+    min_since_by_key: &mut HashMap<String, ApiVersion>,
 ) {
     for _ in 0..8 {
         let mut changed = false;
@@ -643,7 +579,7 @@ fn inherit_self_alias_since(
 /// Gives `impl` blocks the `@since` of the type they implement.
 fn inherit_impl_since(
     declarations: &[DeclarationInfo],
-    min_since_by_key: &mut HashMap<String, u32>,
+    min_since_by_key: &mut HashMap<String, ApiVersion>,
 ) {
     for decl in declarations {
         let Some(name) = decl.key.strip_prefix("impl:") else {
@@ -657,7 +593,7 @@ fn inherit_impl_since(
 
 fn relax_min_since_by_references(
     declarations: &[DeclarationInfo],
-    min_since_by_key: &mut HashMap<String, u32>,
+    min_since_by_key: &mut HashMap<String, ApiVersion>,
     ident_re: &Regex,
     symbol_prefixes: &[&str],
 ) {
@@ -708,9 +644,9 @@ fn relax_min_since_by_references(
 
 fn declaration_effective_since(
     key: &str,
-    local_since: Option<u32>,
-    min_since_by_key: &HashMap<String, u32>,
-) -> Option<u32> {
+    local_since: Option<ApiVersion>,
+    min_since_by_key: &HashMap<String, ApiVersion>,
+) -> Option<ApiVersion> {
     if let Some(since) = min_since_by_key.get(key).copied().or(local_since) {
         return Some(since);
     }
@@ -736,10 +672,10 @@ fn declaration_effective_since(
 
 fn collect_symbol_usage_min_since(
     declarations: &[DeclarationInfo],
-    min_since_by_key: &HashMap<String, u32>,
+    min_since_by_key: &HashMap<String, ApiVersion>,
     ident_re: &Regex,
-) -> HashMap<String, u32> {
-    let mut usage_min: HashMap<String, u32> = HashMap::new();
+) -> HashMap<String, ApiVersion> {
+    let mut usage_min: HashMap<String, ApiVersion> = HashMap::new();
     for decl in declarations {
         let Some(source_since) =
             declaration_effective_since(&decl.key, decl.local_since, min_since_by_key)
@@ -764,8 +700,8 @@ fn collect_symbol_usage_min_since(
 }
 
 fn apply_global_symbol_usage_min_to_symbols(
-    min_since_by_key: &mut HashMap<String, u32>,
-    global_symbol_usage_min: &HashMap<String, u32>,
+    min_since_by_key: &mut HashMap<String, ApiVersion>,
+    global_symbol_usage_min: &HashMap<String, ApiVersion>,
 ) {
     for (symbol, usage_min) in global_symbol_usage_min {
         for prefix in ["type:", "enum:", "struct:"] {
@@ -778,8 +714,8 @@ fn apply_global_symbol_usage_min_to_symbols(
 }
 
 pub(crate) fn merge_symbol_usage_min(
-    target: &mut HashMap<String, u32>,
-    source: &HashMap<String, u32>,
+    target: &mut HashMap<String, ApiVersion>,
+    source: &HashMap<String, ApiVersion>,
 ) {
     for (symbol, usage_min) in source {
         upsert_min(target, symbol, *usage_min);
@@ -896,8 +832,9 @@ fn choose_unique_type_alias_name(base: &str, existing_type_names: &mut HashSet<S
     }
 }
 
-fn normalize_cfg_lines(lines: Vec<String>) -> Vec<String> {
-    let cfg_api_re = Regex::new(r#"^\s*#\[cfg\(feature = "api-(\d+)"\)\]\s*$"#).unwrap();
+fn normalize_cfg_lines(lines: Vec<String>, baseline: ApiVersion) -> Vec<String> {
+    let cfg_api_re =
+        Regex::new(r#"^\s*#\[cfg\(feature = "api-(\d+(?:\.\d+\.\d+)?)"\)\]\s*$"#).unwrap();
     let mut deduped = Vec::with_capacity(lines.len());
     for line in lines {
         let is_api_cfg = cfg_api_re.is_match(line.trim());
@@ -912,15 +849,15 @@ fn normalize_cfg_lines(lines: Vec<String>) -> Vec<String> {
     }
 
     let mut pruned = Vec::with_capacity(deduped.len());
-    let mut scope_cfg_stack: Vec<Option<u32>> = vec![None];
-    let mut pending_cfg: Option<u32> = None;
+    let mut scope_cfg_stack = vec![Some(baseline)];
+    let mut pending_cfg: Option<ApiVersion> = None;
     for line in deduped {
         let trimmed = line.trim();
 
         if let Some(cap) = cfg_api_re.captures(trimmed) {
             let version = cap
                 .get(1)
-                .and_then(|m| m.as_str().parse::<u32>().ok())
+                .and_then(|m| m.as_str().parse::<ApiVersion>().ok())
                 .unwrap_or(BASELINE_API_VERSION);
             let active = scope_cfg_stack.last().copied().flatten();
             if active.is_some_and(|outer| version <= outer) {
@@ -1022,7 +959,9 @@ impl DeclarationPatterns<'_> {
     }
 }
 
-fn build_symbol_since_map(min_since_by_key: &HashMap<String, u32>) -> HashMap<String, u32> {
+fn build_symbol_since_map(
+    min_since_by_key: &HashMap<String, ApiVersion>,
+) -> HashMap<String, ApiVersion> {
     let mut map = HashMap::new();
     for (key, version) in min_since_by_key {
         if let Some(name) = key.strip_prefix("type:") {
@@ -1036,7 +975,7 @@ fn build_symbol_since_map(min_since_by_key: &HashMap<String, u32>) -> HashMap<St
     map
 }
 
-fn upsert_min(map: &mut HashMap<String, u32>, key: &str, value: u32) {
+fn upsert_min(map: &mut HashMap<String, ApiVersion>, key: &str, value: ApiVersion) {
     match map.get_mut(key) {
         Some(existing) => {
             if value < *existing {
@@ -1051,23 +990,14 @@ fn upsert_min(map: &mut HashMap<String, u32>, key: &str, value: u32) {
 
 fn infer_since_from_references(
     line: &str,
-    symbol_since: &HashMap<String, u32>,
+    symbol_since: &HashMap<String, ApiVersion>,
     ident_re: &Regex,
-) -> Option<u32> {
+) -> Option<ApiVersion> {
     ident_re
         .captures_iter(line)
         .filter_map(|cap| symbol_since.get(&cap[1]).copied())
         .filter(|version| *version > BASELINE_API_VERSION)
         .max()
-}
-
-fn merge_doc_and_dep_since(doc_since: Option<u32>, dep_since: Option<u32>) -> Option<u32> {
-    match (doc_since, dep_since) {
-        (Some(a), Some(b)) => Some(a.max(b)),
-        (Some(a), None) => Some(a),
-        (None, Some(b)) => Some(b),
-        (None, None) => None,
-    }
 }
 
 fn composite_name(trimmed: &str, struct_re: &Regex, enum_re: &Regex) -> Option<String> {

@@ -123,6 +123,7 @@ quote             = { version = "1.0" }
 proc-macro2       = { version = "1.0" }
 convert_case      = { version = "0.6" }
 regex             = { version = "1.0" }
+toml_edit         = { version = "0.22" }
 bitflags          = { version = "2.6" }
 raw-window-handle = { version = "0.6" }
 rustc-hash        = { version = "2.1" }

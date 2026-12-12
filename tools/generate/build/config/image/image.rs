@@ -4,6 +4,7 @@ use crate::SysConfig;
 
 pub const IMAGE: Lazy<SysConfig> = Lazy::new(|| SysConfig {
     name: "ohos-image-sys",
+    baseline: "12",
     headers: vec![
         "multimedia/image_framework/image_mdk.h",
         "multimedia/image_framework/image_mdk_common.h",

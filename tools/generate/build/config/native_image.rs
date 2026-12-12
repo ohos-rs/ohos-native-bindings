@@ -5,6 +5,7 @@ use crate::SysConfig;
 pub const NATIVE_IMAGE: Lazy<SysConfig> = Lazy::new(|| {
     SysConfig {
     name: "ohos-native-image-sys",
+    baseline: "12",
     headers: vec!["native_image/native_image.h"],
     white_list: vec![
         "OH_NativeImage.*",

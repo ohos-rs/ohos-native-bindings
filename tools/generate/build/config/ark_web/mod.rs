@@ -4,6 +4,7 @@ use super::SysConfig;
 
 pub const ARK_WEB: Lazy<SysConfig> = Lazy::new(|| SysConfig {
     name: "ohos-web-sys",
+    baseline: "12",
     headers: vec![
         "web/arkweb_error_code.h",
         "web/arkweb_interface.h",
