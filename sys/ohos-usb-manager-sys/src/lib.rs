@@ -7,50 +7,38 @@
 // bindgen's bitfield accessors transmute/cast between identical types.
 #![allow(clippy::useless_transmute)]
 #![allow(clippy::unnecessary_cast)]
-
+#[cfg(target_env = "ohos")]
 #[link(name = "ohusb_manager")]
 unsafe extern "C" {}
 
 #[doc = " @brief Operation successful.\n\n @since 26.0.1"]
-#[cfg(feature = "api-26")]
 pub const OH_UsbManager_ErrorCode_OH_USBMANAGER_SUCCESS: OH_UsbManager_ErrorCode = 0;
 #[doc = " @brief Permission denied.\n\n @since 26.0.1"]
-#[cfg(feature = "api-26")]
 pub const OH_UsbManager_ErrorCode_OH_USBMANAGER_ERROR_PERMISSION_DENIED: OH_UsbManager_ErrorCode =
     14400001;
 #[doc = " @brief Service exception.\n\n @since 26.0.1"]
-#[cfg(feature = "api-26")]
 pub const OH_UsbManager_ErrorCode_OH_USBMANAGER_ERROR_SERVICE_EXCEPTION: OH_UsbManager_ErrorCode =
     14400004;
 #[doc = " @brief No such device (it may have been disconnected).\n\n @since 26.0.1"]
-#[cfg(feature = "api-26")]
 pub const OH_UsbManager_ErrorCode_OH_USBMANAGER_ERROR_NO_DEVICE: OH_UsbManager_ErrorCode = 14400008;
 #[doc = " @brief Insufficient memory.\n\n @since 26.0.1"]
-#[cfg(feature = "api-26")]
 pub const OH_UsbManager_ErrorCode_OH_USBMANAGER_ERROR_NO_MEMORY: OH_UsbManager_ErrorCode = 14400009;
 #[doc = " @brief Transmission I/O error.\n\n @since 26.0.1"]
-#[cfg(feature = "api-26")]
 pub const OH_UsbManager_ErrorCode_OH_USBMANAGER_ERROR_IO_ERROR: OH_UsbManager_ErrorCode = 14400012;
 #[doc = " @brief Invalid parameter. A null pointer is passed for a parameter that must not be null.\n\n @since 26.0.1"]
-#[cfg(feature = "api-26")]
 pub const OH_UsbManager_ErrorCode_OH_USBMANAGER_ERROR_INVALID_PARAMETER: OH_UsbManager_ErrorCode =
     14400014;
 #[doc = " @brief Enumerates the USB Manager error codes.\n\n @since 26.0.1"]
-#[cfg(feature = "api-26")]
 pub type OH_UsbManager_ErrorCode = u32;
 #[doc = " @brief Request for writing data from the host to the device.\n\n @since 26.0.1"]
-#[cfg(feature = "api-26")]
 pub const OH_UsbManager_RequestDirection_OH_USBMANAGER_REQUEST_DIR_TO_DEVICE:
     OH_UsbManager_RequestDirection = 0;
 #[doc = " @brief Request for reading data from the device to the host.\n\n @since 26.0.1"]
-#[cfg(feature = "api-26")]
 pub const OH_UsbManager_RequestDirection_OH_USBMANAGER_REQUEST_DIR_FROM_DEVICE:
     OH_UsbManager_RequestDirection = 128;
 #[doc = " @brief Enumerates USB request directions.\n\n @since 26.0.1"]
-#[cfg(feature = "api-26")]
 pub type OH_UsbManager_RequestDirection = u32;
 #[doc = " @brief Defines the USB endpoint from which data is sent or received. An endpoint\n <br>is obtained from {@link OH_UsbManager_UsbInterface}.\n\n @since 26.0.1"]
-#[cfg(feature = "api-26")]
 #[repr(C)]
 #[derive(Debug, Copy, Clone)]
 pub struct OH_UsbManager_UsbEndpoint {
@@ -72,7 +60,6 @@ pub struct OH_UsbManager_UsbEndpoint {
     pub interfaceId: u8,
 }
 #[doc = " @brief Defines a USB interface. One {@link OH_UsbManager_UsbConfig} can contain\n <br>multiple OH_UsbManager_UsbInterface instances, each providing a specific function.\n\n @since 26.0.1"]
-#[cfg(feature = "api-26")]
 #[repr(C)]
 #[derive(Debug, Copy, Clone)]
 pub struct OH_UsbManager_UsbInterface {
@@ -94,7 +81,6 @@ pub struct OH_UsbManager_UsbInterface {
     pub endpointCount: u32,
 }
 #[doc = " @brief Defines a USB configuration. One {@link OH_UsbManager_UsbDevice} can contain multiple\n <br>**OH_UsbManager_UsbConfig** instances.\n\n @since 26.0.1"]
-#[cfg(feature = "api-26")]
 #[repr(C)]
 #[derive(Debug, Copy, Clone)]
 pub struct OH_UsbManager_UsbConfig {
@@ -116,7 +102,6 @@ pub struct OH_UsbManager_UsbConfig {
     pub interfaceCount: u32,
 }
 #[doc = " @brief Defines a flat representation of a USB device.\n\n @since 26.0.1"]
-#[cfg(feature = "api-26")]
 #[repr(C)]
 #[derive(Debug, Copy, Clone)]
 pub struct OH_UsbManager_UsbDevice {
@@ -148,7 +133,6 @@ pub struct OH_UsbManager_UsbDevice {
     pub configCount: u32,
 }
 #[doc = " @brief Defines the USB device pipe used to communicate with an opened device.\n\n @since 26.0.1"]
-#[cfg(feature = "api-26")]
 #[repr(C)]
 #[derive(Debug, Copy, Clone)]
 pub struct OH_UsbManager_UsbPipe {
@@ -159,7 +143,6 @@ pub struct OH_UsbManager_UsbPipe {
 }
 extern "C" {
     #[doc = " @brief Obtains the list of all connected USB devices. The caller must release the\n <br>returned array by calling {@link OH_UsbManager_FreeUsbDeviceList}.\n\n @param devices [out] Double pointer to the array of {@link OH_UsbManager_UsbDevice}. On success,\n     <br>the function allocates the array and all internal string buffers. The caller\n     <br>must NOT free individual fields; use {@link OH_UsbManager_FreeUsbDeviceList} instead.\n     <br>Must not be null.\n @param deviceCount [out] Pointer to the number of devices returned. On success, this is\n     <br>set to the number of elements in the array. Zero indicates no devices present.\n     <br>Must not be null.\n @return {@link OH_USBMANAGER_SUCCESS} if the operation is successful.\n     <br>{@link OH_USBMANAGER_ERROR_SERVICE_EXCEPTION} if the USB service is unavailable. Possible cause:\n     <br>a USB service fault, for example the service is not running or has stopped unexpectedly.\n     <br>{@link OH_USBMANAGER_ERROR_NO_MEMORY} if memory allocation for the device array or strings fails.\n     <br>Possible causes: insufficient system memory or too many connected devices. Suggested action: release\n     <br>unused memory and retry.\n     <br>{@link OH_USBMANAGER_ERROR_INVALID_PARAMETER} if devices or deviceCount is NULL. Possible cause:\n     <br>a required parameter is not provided. Suggested action: pass valid non-null pointers.\n @release OH_UsbManager_FreeUsbDeviceList {devices}\n @since 26.0.1"]
-    #[cfg(feature = "api-26")]
     pub fn OH_UsbManager_GetUsbDeviceList(
         devices: *mut *mut OH_UsbManager_UsbDevice,
         deviceCount: *mut u32,
@@ -167,12 +150,10 @@ extern "C" {
 }
 extern "C" {
     #[doc = " @brief Frees a device array previously returned by {@link OH_UsbManager_GetUsbDeviceList}.\n\n <br>After this call, the pointer is invalid and must not be used. Passing null or a\n <br>count of 0 is a safe no-op.\n\n @param devices [in] Pointer to the array returned by {@link OH_UsbManager_GetUsbDeviceList}.\n @param deviceCount [in] Number of elements in the array, as returned by\n     <br>{@link OH_UsbManager_GetUsbDeviceList}.\n @since 26.0.1"]
-    #[cfg(feature = "api-26")]
     pub fn OH_UsbManager_FreeUsbDeviceList(devices: *mut OH_UsbManager_UsbDevice, deviceCount: u32);
 }
 extern "C" {
     #[doc = " @brief Connects to a USB device and opens a pipe for communication. The returned pipe must be closed by calling\n <br>{@link OH_UsbManager_ClosePipe} to avoid resource leaks.\n\n <br>Only the **busNum** and **devAddress** fields in the device structure are required. Other fields are ignored.\n\n @param device [in] Pointer to the {@link OH_UsbManager_UsbDevice} to connect. This is an input\n <br>parameter. This parameter cannot be left empty.\n @param pipe [out] Pointer to the {@link OH_UsbManager_UsbPipe}, which is used to receive the handle\n     <br>upon successful operation.\n     <br>This is an output parameter. This parameter cannot be left empty.\n @return {@link OH_USBMANAGER_SUCCESS}: The connection is successful.\n     <br>{@link OH_USBMANAGER_ERROR_PERMISSION_DENIED}: The app does not have the permission to access the device.\n     <br>Possible causes: The access permission has not been requested, the permission has been revoked, or the user\n     <br>has rejected the request. Suggestion: Call {@link OH_UsbManager_RequestPermission} to request the access\n     <br>permission.\n <br>{@link OH_USBMANAGER_ERROR_SERVICE_EXCEPTION}: The USB service fails to open the device. Possible causes: The\n <br>USB service is abnormal (for example, the service is not running or has stopped unexpectedly), or the input\n <br>**device** is invalid. Suggestion: If **device** is invalid, call {@link OH_UsbManager_GetUsbDeviceList} to\n <br>obtain valid device data and try again.\n     <br>{@link OH_USBMANAGER_ERROR_IO_ERROR}: The device cannot be opened. For example, the device is disconnected\n     <br>or an I/O error occurs. Possible causes: The device is disconnected or an I/O error occurs on the USB bus.\n     <br>Suggestion: Check the physical connection and device status, and try again.\n     <br>{@link OH_USBMANAGER_ERROR_INVALID_PARAMETER}: **device** or **pipe** is null. Possible cause: Mandatory\n     <br>parameters are not provided. Suggestion: Pass a valid non-null pointer.\n @since 26.0.1"]
-    #[cfg(feature = "api-26")]
     pub fn OH_UsbManager_ConnectDevice(
         device: *const OH_UsbManager_UsbDevice,
         pipe: *mut OH_UsbManager_UsbPipe,
@@ -180,14 +161,12 @@ extern "C" {
 }
 extern "C" {
     #[doc = " @brief Checks whether the application has permission to access the specified device.\n\n @param deviceName [in] Device name, in the format of <bus number>-<device address>. Must not be null.\n @param result [out] Pointer to receive the result. true if the application has been\n     <br>granted permission to access the device; false if permission has not been\n     <br>granted or has not been requested. Must not be null.\n @return {@link OH_USBMANAGER_SUCCESS} if the operation is successful.\n     <br>{@link OH_USBMANAGER_ERROR_SERVICE_EXCEPTION} if the USB service is unavailable. Possible causes:\n     <br>a USB service fault (for example, the service is not running or has stopped unexpectedly), or the\n     <br>passed deviceName is invalid. Suggested action: if deviceName is invalid, call\n     <br>{@link OH_UsbManager_GetUsbDeviceList} to obtain a valid device name and retry.\n     <br>{@link OH_USBMANAGER_ERROR_INVALID_PARAMETER} if deviceName or result is NULL. Possible cause:\n     <br>a required parameter is not provided. Suggested action: pass valid non-null pointers.\n @since 26.0.1"]
-    #[cfg(feature = "api-26")]
     pub fn OH_UsbManager_HasPermission(
         deviceName: *const ::std::os::raw::c_char,
         result: *mut bool,
     ) -> OH_UsbManager_ErrorCode;
 }
 #[doc = " @brief Defines the callback type used to return the result of\n <br>{@link OH_UsbManager_RequestPermission}.\n\n @param errorCode [out] Error code of the request. {@link OH_USBMANAGER_SUCCESS} means the\n     <br>request completed normally; other values indicate a service exception.\n @param result [out] true if the permission is granted; false if the user denied the request.\n     <br>This parameter is meaningful only when errorCode is {@link OH_USBMANAGER_SUCCESS}.\n @param userContext [out] User context passed through from {@link OH_UsbManager_RequestPermission}.\n @since 26.0.1"]
-#[cfg(feature = "api-26")]
 pub type OH_UsbManager_PermissionCallback = ::std::option::Option<
     unsafe extern "C" fn(
         errorCode: OH_UsbManager_ErrorCode,
@@ -197,7 +176,6 @@ pub type OH_UsbManager_PermissionCallback = ::std::option::Option<
 >;
 extern "C" {
     #[doc = " @brief Requests permission to access the specified USB device asynchronously.\n <br>This may trigger a system dialog asking the user for permission. The function\n <br>returns immediately and the result is delivered via the callback.\n\n @param deviceName [in] Device name, in the format of <bus number>-<device address>. Must not be null.\n @param callback [in] {@link OH_UsbManager_PermissionCallback} invoked when the request completes.\n     <br>Must not be null.\n @param userContext [in] User context pointer passed to the callback. May be null.\n @return {@link OH_USBMANAGER_SUCCESS} if the request is successfully initiated.\n     <br>{@link OH_USBMANAGER_ERROR_SERVICE_EXCEPTION} if the service fails to start the request. Possible\n     <br>causes: a USB service fault (for example, the service is not running or has stopped unexpectedly), or\n     <br>the passed deviceName is invalid. Suggested action: if deviceName is invalid, call\n     <br>{@link OH_UsbManager_GetUsbDeviceList} to obtain a valid device name and retry.\n     <br>{@link OH_USBMANAGER_ERROR_INVALID_PARAMETER} if deviceName or callback is NULL. Possible cause:\n     <br>a required parameter is not provided. Suggested action: pass valid non-null pointers.\n @since 26.0.1"]
-    #[cfg(feature = "api-26")]
     pub fn OH_UsbManager_RequestPermission(
         deviceName: *const ::std::os::raw::c_char,
         callback: OH_UsbManager_PermissionCallback,
@@ -206,7 +184,6 @@ extern "C" {
 }
 extern "C" {
     #[doc = " @brief Obtains the file descriptor for the opened USB device pipe. The fd can be\n <br>used for low-level ioctl-based USB transfers.\n\n @param pipe [in] Pointer to the {@link OH_UsbManager_UsbPipe} obtained from\n     <br>{@link OH_UsbManager_ConnectDevice}. Must not be null.\n @param fd [out] Pointer to receive the file descriptor on success. Must not be null.\n @return {@link OH_USBMANAGER_SUCCESS} if the operation is successful.\n     <br>{@link OH_USBMANAGER_ERROR_PERMISSION_DENIED} if the app lacks device access permission. Possible causes:\n     <br>the access permission has not been requested, has been revoked, or the user denied the request. Suggested\n     <br>action: call {@link OH_UsbManager_RequestPermission} to request the access permission.\n     <br>{@link OH_USBMANAGER_ERROR_SERVICE_EXCEPTION} if the pipe is invalid or the service fails. Possible\n     <br>causes: a USB service fault, or the pipe was not obtained from {@link OH_UsbManager_ConnectDevice} or\n     <br>has been closed. Suggested action: if the pipe is invalid or closed, obtain a valid open pipe from\n     <br>{@link OH_UsbManager_ConnectDevice} and retry.\n     <br>{@link OH_USBMANAGER_ERROR_NO_DEVICE} if the device is not present or has been disconnected. Possible\n     <br>cause: the device has been unplugged. Suggested action: enumerate devices again with\n     <br>{@link OH_UsbManager_GetUsbDeviceList} and reconnect.\n     <br>{@link OH_USBMANAGER_ERROR_INVALID_PARAMETER} if pipe or fd is NULL. Possible cause: a required\n     <br>parameter is not provided. Suggested action: pass valid non-null pointers.\n @since 26.0.1"]
-    #[cfg(feature = "api-26")]
     pub fn OH_UsbManager_GetFileDescriptor(
         pipe: *const OH_UsbManager_UsbPipe,
         fd: *mut i32,
@@ -214,6 +191,5 @@ extern "C" {
 }
 extern "C" {
     #[doc = " @brief Closes the USB device pipe and releases the underlying resources.\n <br>The pipe must be obtained from {@link OH_UsbManager_ConnectDevice}.\n\n @param pipe [in] Pointer to the {@link OH_UsbManager_UsbPipe} obtained from\n     <br>{@link OH_UsbManager_ConnectDevice} to close. Must not be null.\n @return {@link OH_USBMANAGER_SUCCESS} if the pipe is closed successfully.\n     <br>{@link OH_USBMANAGER_ERROR_PERMISSION_DENIED} if the app lacks device access permission. Possible causes:\n     <br>the access permission has not been requested, has been revoked, or the user denied the request. Suggested\n     <br>action: call {@link OH_UsbManager_RequestPermission} to request the access permission.\n     <br>{@link OH_USBMANAGER_ERROR_SERVICE_EXCEPTION} if the close operation fails. Possible causes: a USB\n     <br>service fault, or the pipe is invalid or has already been closed. Suggested action: if the pipe is\n     <br>invalid or closed, obtain a valid open pipe from {@link OH_UsbManager_ConnectDevice} and retry.\n     <br>{@link OH_USBMANAGER_ERROR_INVALID_PARAMETER} if pipe is NULL. Possible cause: a required parameter\n     <br>is not provided. Suggested action: pass valid non-null pointers.\n @since 26.0.1"]
-    #[cfg(feature = "api-26")]
     pub fn OH_UsbManager_ClosePipe(pipe: *const OH_UsbManager_UsbPipe) -> OH_UsbManager_ErrorCode;
 }

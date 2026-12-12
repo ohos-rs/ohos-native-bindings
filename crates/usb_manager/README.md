@@ -1,54 +1,42 @@
 # ohos-usb-manager-binding
 
-Safe Rust bindings for the OpenHarmony **USB Manager** C API (`libohusb_manager.so`).
-
-Wraps `BasicServicesKit/ohusb_manager.h` with owned device snapshots, RAII cleanup of the native device list, a panic-safe permission callback trampoline, and `Result`-based error handling. The raw FFI bindings remain accessible via `ohos_usb_manager_binding::sys`.
-
-## Install
+USB Manager requires SDK and runtime **26.0.1 or newer**. The crate links `libohusb_manager.so` by default on OpenHarmony. Applications targeting earlier releases must leave this dependency out of those builds.
 
 ```shell
-cargo add ohos-usb-manager-binding --features api-26
+cargo add ohos-usb-manager-binding
 ```
 
-> **Note**: the USB Manager C API was introduced in OpenHarmony **API 26.0.1**. Every API in this crate is gated behind `api-26`, so lower API levels compile without referencing the library. Access requires the `ohos.permission.ACCESS_DDK_USB` permission.
-
-## Usage
+## Enumerate devices and request access
 
 ```rust,no_run
-fn probe() -> ohos_usb_manager_binding::Result<()> {
-    let devices = ohos_usb_manager_binding::usb_devices()?;
-    let Some(device) = devices.first() else {
+use ohos_usb_manager_binding::{Result, UsbDeviceInfo};
+
+fn inspect(device: &UsbDeviceInfo) -> Result<()> {
+    let pipe = device.connect()?;
+    let fd = pipe.file_descriptor()?;
+    println!("{}-{} fd={fd}", pipe.bus_num(), pipe.dev_address());
+    pipe.close()
+}
+
+fn probe() -> Result<()> {
+    let Some(device) = UsbDeviceInfo::list()?.into_iter().next() else {
         return Ok(());
     };
-
-    if !ohos_usb_manager_binding::has_permission(&device.name)? {
-        ohos_usb_manager_binding::request_permission(&device.name, |result| {
-            println!("permission result: {result:?}");
-        })?;
-        return Ok(());
+    if device.has_permission()? {
+        return inspect(&device);
     }
-
-    let pipe = ohos_usb_manager_binding::connect_device(device)?;
-    let fd = pipe.file_descriptor()?;
-    println!("bus={} address={} fd={fd}", pipe.bus_num(), pipe.dev_address());
-    pipe.close()?;
-    Ok(())
+    let target = device.clone();
+    device.request_permission(move |result| match result {
+        Ok(true) => println!("Device inspection result {:?}", inspect(&target)),
+        Ok(false) => println!("Access denied"),
+        Err(error) => eprintln!("{error}"),
+    })
 }
 ```
 
-## Coverage
-
-| Rust API | Native API | Min feature |
-| --- | --- | --- |
-| `usb_devices` | `OH_UsbManager_GetUsbDeviceList` + `OH_UsbManager_FreeUsbDeviceList` | `api-26` |
-| `connect_device` | `OH_UsbManager_ConnectDevice` | `api-26` |
-| `has_permission` | `OH_UsbManager_HasPermission` | `api-26` |
-| `request_permission` | `OH_UsbManager_RequestPermission` | `api-26` |
-| `UsbPipe::file_descriptor` | `OH_UsbManager_GetFileDescriptor` | `api-26` |
-| `UsbPipe::close` | `OH_UsbManager_ClosePipe` | `api-26` |
-
-- **Device list**: `UsbDeviceInfo` copies device-level strings and identifiers out of the native array; the configuration/interface/endpoint tree is not duplicated because `connect_device` only needs the bus number and device address.
-- **Callbacks**: `request_permission` boxes the Rust closure, reclaims it on callback or immediate failure, and catches panics so they never unwind across the FFI boundary. If the native service never invokes the callback, the boxed closure is leaked by design.
+- Device snapshots own the strings and top-level fields. The native configuration tree is freed with the list.
+- `request_permission` reports initiation errors immediately. After acceptance, the callback owns its captures until the system delivers the result. The native API has no cancellation handle.
+- Only one pipe can own a given bus and address at a time. Drop closes it on early return. Use `close` to observe the native status. Keep the pipe alive while using its raw descriptor.
 
 ## License
 
