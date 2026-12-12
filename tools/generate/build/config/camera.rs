@@ -5,6 +5,7 @@ use crate::SysConfig;
 pub const CAMERA: Lazy<SysConfig> = Lazy::new(|| {
     SysConfig {
     name: "ohos-camera-sys",
+    baseline: "12",
     headers: vec![
         "ohcamera/camera.h",
         "ohcamera/camera_manager.h",

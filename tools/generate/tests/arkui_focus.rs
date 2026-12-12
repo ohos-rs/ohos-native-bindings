@@ -2,16 +2,16 @@
 #[path = "../build/config/mod.rs"]
 mod config;
 use config::SysConfig;
-const BASELINE_API_VERSION: u32 = 12;
+#[path = "../build/api.rs"]
+mod api;
 #[path = "../build/feature_gates.rs"]
 #[allow(dead_code)]
 mod feature_gates;
 
 #[test]
 fn focus_header_is_registered_and_requests_keep_the_api_15_signature() {
-    assert!(config::ARKUI
-        .headers
-        .contains(&"arkui/native_interface_focus.h"));
+    let config = config::ARKUI;
+    assert!(config.headers.contains(&"arkui/native_interface_focus.h"));
     let mut builder = bindgen::Builder::default()
         .header_contents(
             "native_interface_focus.h",
@@ -25,17 +25,22 @@ fn focus_header_is_registered_and_requests_keep_the_api_15_signature() {
         )
         .generate_comments(true)
         .layout_tests(false);
-    for pattern in &config::ARKUI.white_list {
+    for pattern in &config.white_list {
         builder = builder
             .allowlist_function(pattern)
             .allowlist_type(pattern)
             .allowlist_var(pattern);
     }
-    for pattern in &config::ARKUI.block_list {
+    for pattern in &config.block_list {
         builder = builder.blocklist_item(pattern);
     }
     let raw = builder.generate().unwrap().to_string();
-    let (gated, _, _) = feature_gates::add_feature_gates(&raw, &Default::default(), None);
+    let (gated, _, _) = feature_gates::add_feature_gates(
+        &raw,
+        config.baseline.parse().unwrap(),
+        &Default::default(),
+        None,
+    );
     let file = syn::parse_file(&gated).unwrap();
     let functions: Vec<_> = file
         .items

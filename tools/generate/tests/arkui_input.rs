@@ -2,13 +2,15 @@
 #[path = "../build/config/mod.rs"]
 mod config;
 use config::SysConfig;
-const BASELINE_API_VERSION: u32 = 12;
+#[path = "../build/api.rs"]
+mod api;
 #[path = "../build/feature_gates.rs"]
 #[allow(dead_code)]
 mod feature_gates;
 
 #[test]
 fn cloned_event_setters_survive_the_real_input_allowlist_and_remain_api_24() {
+    let config = config::ARKUI_INPUT;
     let mut builder = bindgen::Builder::default()
         .header_contents("input.h", r#"
             typedef struct ArkUI_UIInputEvent ArkUI_UIInputEvent;
@@ -25,7 +27,7 @@ fn cloned_event_setters_survive_the_real_input_allowlist_and_remain_api_24() {
         "#)
         .generate_comments(true)
         .layout_tests(false);
-    for pattern in &config::ARKUI_INPUT.white_list {
+    for pattern in &config.white_list {
         builder = builder
             .allowlist_function(pattern)
             .allowlist_type(pattern)
@@ -34,7 +36,12 @@ fn cloned_event_setters_survive_the_real_input_allowlist_and_remain_api_24() {
     let raw = builder.generate().unwrap().to_string();
     assert!(raw.contains("pub fn OH_ArkUI_QueryModuleInterfaceByName"));
     assert!(raw.contains("ArkUI_NativeAPIVariantKind_ARKUI_NATIVE_NODE"));
-    let (gated, _, _) = feature_gates::add_feature_gates(&raw, &Default::default(), None);
+    let (gated, _, _) = feature_gates::add_feature_gates(
+        &raw,
+        config.baseline.parse().unwrap(),
+        &Default::default(),
+        None,
+    );
     let file = syn::parse_file(&gated).unwrap();
     let mut setters = 0;
     for item in file.items {

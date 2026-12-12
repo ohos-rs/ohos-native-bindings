@@ -68,13 +68,13 @@ fn read_app_string(
             return String::from_utf8(buf).map_err(|_| AbilityRuntimeError::InvalidUtf8);
         }
 
-        #[cfg(feature = "api-26")]
+        #[cfg(feature = "api-26.0.1")]
         let is_retryable = matches!(
             status,
             sys::AbilityRuntime_ErrorCode_ABILITY_RUNTIME_ERROR_CODE_PARAM_INVALID
                 | sys::AbilityRuntime_ErrorCode_ABILITY_RUNTIME_ERROR_CODE_BUFFER_TOO_SMALL
         );
-        #[cfg(not(feature = "api-26"))]
+        #[cfg(not(feature = "api-26.0.1"))]
         let is_retryable =
             status == sys::AbilityRuntime_ErrorCode_ABILITY_RUNTIME_ERROR_CODE_PARAM_INVALID;
         if is_retryable && buf.len() < MAX_CAP {

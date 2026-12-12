@@ -4,6 +4,7 @@ use super::SysConfig;
 
 pub const OHAUDIO: Lazy<SysConfig> = Lazy::new(|| SysConfig {
     name: "ohos-audio-sys",
+    baseline: "12",
     headers: vec![
         "ohaudio/native_audiocapturer.h",
         "ohaudio/native_audiorenderer.h",

@@ -6,6 +6,7 @@ use crate::SysConfig;
 // you should change it.
 pub const RESOURCE_MANAGER: Lazy<SysConfig> = Lazy::new(|| SysConfig {
     name: "ohos-resource-manager-sys",
+    baseline: "12",
     headers: vec![
         "resourcemanager/ohresmgr.h",
         "resourcemanager/resmgr_common.h",

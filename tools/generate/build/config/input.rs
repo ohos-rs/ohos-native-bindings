@@ -6,6 +6,7 @@ use super::SysConfig;
 /// Window Manager.
 pub const INPUT: Lazy<SysConfig> = Lazy::new(|| SysConfig {
     name: "ohos-multi-modal-input-sys",
+    baseline: "12",
     headers: vec!["multimodalinput/oh_input_manager.h"],
     white_list: vec!["Input_.*", "InputEvent_.*", "OH_Input_.*"],
     // PixelMap is owned by the native image binding. Keeping one canonical

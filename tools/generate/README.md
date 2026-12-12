@@ -17,7 +17,18 @@ To regenerate a selected API without rewriting unrelated sys crates, set
 NativeImage declarations are generated from `native_image/native_image.h`, including
 their API gates; maintain declarations through the generator configuration.
 
-API12 is the baseline. Later declarations are gated by their `@since` annotations.
+Set `SysConfig.baseline` to the library's minimum runtime API. The baseline
+is available by default. Only newer versions get Cargo features and
+declaration gates. Regeneration removes features at or below the baseline.
+For example, the first feature is `api-13` for the API 12 USB DDK baseline
+and `api-19` for the API 18 SCSI baseline. USB Manager requires 26.0.1
+and currently has no version features.
+
+The generator preserves complete `@since` versions. Only `api-26.0.0` has
+a compatibility alias, `api-26`. Later releases inherit the full version name.
+Forward each supported feature from the binding to its sys dependency and run
+`node tools/check-crate-features.mjs --verify-forwarding-only` from the root.
+
 For opaque records whose comments bindgen drops, the generator recovers annotations
 from forward declarations in the included headers and combines them with the
 earliest documented uses of shared types. Nested callback fields are parsed as

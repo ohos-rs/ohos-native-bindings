@@ -4,6 +4,7 @@ use crate::SysConfig;
 
 pub const NATIVE_WINDOW: Lazy<SysConfig> = Lazy::new(|| SysConfig {
     name: "ohos-native-window-sys",
+    baseline: "12",
     headers: vec![
         "native_window/buffer_handle.h",
         "native_window/external_window.h",

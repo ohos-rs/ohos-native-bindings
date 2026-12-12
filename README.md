@@ -38,8 +38,11 @@ A set of HarmonyNext native module bindings for Rust.
 | [ohos-pasteboard-binding](./crates/pasteboard)                         | ![Crates.io Version](https://img.shields.io/crates/v/ohos-pasteboard-binding)             | [pasteboard](https://developer.huawei.com/consumer/cn/doc/harmonyos-guides-V14/use_pasteboard_to_copy_and_paste-V14) binding                  |
 | [ohos-qos-binding](./crates/qos)                                       | ![Crates.io Version](https://img.shields.io/crates/v/ohos-qos-binding)                    | [qos](https://developer.huawei.com/consumer/cn/doc/harmonyos-references/capi-qos) binding                                                     |
 | [ohos-resource-manager-binding](./crates/resource_manager)             | ![Crates.io Version](https://img.shields.io/crates/v/ohos-resource-manager-binding)       | [resource manager](https://developer.huawei.com/consumer/cn/doc/harmonyos-references-V5/resourcemanager-V5) binding                           |
+| [ohos-scsi-peripheral-binding](./crates/scsi_peripheral)               | ![Crates.io Version](https://img.shields.io/crates/v/ohos-scsi-peripheral-binding)         | SCSI Peripheral DDK (`libscsi.z.so`) binding                                                                                                   |
 | [ohos-sensor-binding](./crates/sensor)                                 | ![Crates.io Version](https://img.shields.io/crates/v/ohos-sensor-binding)                 | [sensor](https://developer.huawei.com/consumer/cn/doc/harmonyos-references/_sensor) binding                                                   |
 | [ohos-udmf-binding](./crates/udmf)                                     | ![Crates.io Version](https://img.shields.io/crates/v/ohos-udmf-binding)                   | [UDMF](https://developer.huawei.com/consumer/cn/doc/harmonyos-references/capi-udmf) binding                                                   |
+| [ohos-usb-ddk-binding](./crates/usb_ddk)                               | ![Crates.io Version](https://img.shields.io/crates/v/ohos-usb-ddk-binding)                 | USB DDK (`libusb_ndk.z.so`) binding                                                                                                            |
+| [ohos-usb-manager-binding](./crates/usb_manager)                       | ![Crates.io Version](https://img.shields.io/crates/v/ohos-usb-manager-binding)             | USB Manager (`libohusb_manager.so`), SDK and runtime 26.0.1+                                                                                      |
 | [ohos-vibrator-binding](./crates/vibrator)                             | ![Crates.io Version](https://img.shields.io/crates/v/ohos-vibrator-binding)               | [vibrator](https://developer.huawei.com/consumer/cn/doc/harmonyos-references/_vibrator) binding                                               |
 | [ohos-vsync-binding](./crates/vsync)                                   | ![Crates.io Version](https://img.shields.io/crates/v/ohos-vsync-binding)                  | [vsync](https://developer.huawei.com/consumer/cn/doc/harmonyos-references-V5/_native_vsync-V5) binding                                        |
 | [ohos-web-binding](./crates/web)                                       | ![Crates.io Version](https://img.shields.io/crates/v/ohos-web-binding)                    | [arkweb](https://developer.huawei.com/consumer/cn/doc/harmonyos-references-V5/_web-V5) binding                                                |
@@ -94,9 +97,12 @@ with their declared dependencies and features.
 Each configuration runs in a separate Cargo invocation so workspace examples and
 other packages cannot enable features that hide missing gates or feature forwarding.
 Use `--offline` when all dependencies are already cached. PR CI checks host
-defaults and runs Clippy with warnings denied at API 13 through 26 on all three
-OHOS targets, selecting only API features each crate declares. It does not use
-`--all-features`.
+defaults and runs Clippy with warnings denied on all three OHOS targets,
+selecting only API features each crate declares.
+
+The USB DDK and SCSI Peripheral crates accept `api-26` as an alias for
+`api-26.0.0`. SCSI Peripheral requires API 18 and USB Manager requires
+26.0.1. Both provide their baseline APIs without any feature flags.
 
 ## Contribution
 

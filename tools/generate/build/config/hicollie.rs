@@ -8,6 +8,7 @@ use super::SysConfig;
 /// Single shared object, single header; no permission is required.
 pub const HICOLLIE: Lazy<SysConfig> = Lazy::new(|| SysConfig {
     name: "ohos-hicollie-sys",
+    baseline: "12",
     headers: vec!["hicollie/hicollie.h"],
     white_list: vec![
         // functions, callback typedefs, freeze-type enum

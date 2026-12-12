@@ -4,6 +4,7 @@ use crate::SysConfig;
 
 pub const NATIVE_CHILD_PROCESS: Lazy<SysConfig> = Lazy::new(|| SysConfig {
     name: "ohos-native-child-process-sys",
+    baseline: "12",
     headers: vec!["AbilityKit/native_child_process.h"],
     white_list: vec![
         "Ability_NativeChildProcess_.*",

@@ -1,6 +1,10 @@
+#![allow(clippy::declare_interior_mutable_const, clippy::module_inception)]
+
 pub(crate) struct SysConfig {
     /// crate name
     pub name: &'static str,
+    /// Minimum runtime API, available without a Cargo feature.
+    pub baseline: &'static str,
     /// include headers
     pub headers: Vec<&'static str>,
     pub white_list: Vec<&'static str>,
@@ -48,6 +52,7 @@ mod ohaudio_suite;
 mod qos;
 mod raw;
 mod sensors;
+mod usb;
 mod vsync;
 
 pub use ability::*;
@@ -86,4 +91,5 @@ pub use ohaudio_suite::*;
 pub use qos::*;
 pub use raw::*;
 pub use sensors::*;
+pub use usb::{SCSI_PERIPHERAL, USB_DDK, USB_MANAGER};
 pub use vsync::*;

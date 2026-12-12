@@ -4,6 +4,7 @@ use crate::SysConfig;
 
 pub const XCOMPONENT: Lazy<SysConfig> = Lazy::new(|| SysConfig {
     name: "ohos-xcomponent-sys",
+    baseline: "12",
     headers: vec![
         "ace/xcomponent/native_interface_xcomponent.h",
         "ace/xcomponent/native_xcomponent_key_event.h",

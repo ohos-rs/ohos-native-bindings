@@ -43,15 +43,15 @@ pub const AbilityRuntime_ErrorCode_ABILITY_RUNTIME_ERROR_CODE_NO_SUCH_ABILITY:
 pub const AbilityRuntime_ErrorCode_ABILITY_RUNTIME_ERROR_CODE_INCORRECT_ABILITY_TYPE:
     AbilityRuntime_ErrorCode = 16000002;
 #[doc = " Cannot start an invisible component.\n\n @since 26.0.0"]
-#[cfg(feature = "api-26")]
+#[cfg(feature = "api-26.0.0")]
 pub const AbilityRuntime_ErrorCode_ABILITY_RUNTIME_ERROR_CODE_VISIBILITY_VERIFICATION_FAILED:
     AbilityRuntime_ErrorCode = 16000004;
 #[doc = " The specified process does not have permission.\n\n @since 26.0.0"]
-#[cfg(feature = "api-26")]
+#[cfg(feature = "api-26.0.0")]
 pub const AbilityRuntime_ErrorCode_ABILITY_RUNTIME_ERROR_CODE_STATIC_CFG_PERMISSION:
     AbilityRuntime_ErrorCode = 16000005;
 #[doc = " Cross-user operations are not allowed.\n\n @since 26.0.0"]
-#[cfg(feature = "api-26")]
+#[cfg(feature = "api-26.0.0")]
 pub const AbilityRuntime_ErrorCode_ABILITY_RUNTIME_ERROR_CODE_CROSS_USER_OPERATION:
     AbilityRuntime_ErrorCode = 16000006;
 #[doc = " @error The crowdtesting application expires.\n @since 15"]
@@ -123,69 +123,69 @@ pub const AbilityRuntime_ErrorCode_ABILITY_RUNTIME_ERROR_CODE_START_TIMEOUT:
 pub const AbilityRuntime_ErrorCode_ABILITY_RUNTIME_ERROR_CODE_MAIN_THREAD_NOT_SUPPORTED:
     AbilityRuntime_ErrorCode = 16000134;
 #[doc = " The target application does not have running abilities with UI.\n\n @since 26.0.0"]
-#[cfg(feature = "api-26")]
+#[cfg(feature = "api-26.0.0")]
 pub const AbilityRuntime_ErrorCode_ABILITY_RUNTIME_ERROR_CODE_NO_RUNNING_ABILITIES_WITH_UI:
     AbilityRuntime_ErrorCode = 16000170;
 #[doc = " The API call frequency is too high and exceeds the rate control limit.\n\n @since 26.0.0"]
-#[cfg(feature = "api-26")]
+#[cfg(feature = "api-26.0.0")]
 pub const AbilityRuntime_ErrorCode_ABILITY_RUNTIME_ERROR_CODE_UPPER_RATE_LIMIT:
     AbilityRuntime_ErrorCode = 16000171;
 #[doc = " The number of connections exceeds limit.\n\n @since 26.0.0"]
-#[cfg(feature = "api-26")]
+#[cfg(feature = "api-26.0.0")]
 pub const AbilityRuntime_ErrorCode_ABILITY_RUNTIME_ERROR_CODE_UPPER_CONNECTION_NUMBER_LIMIT:
     AbilityRuntime_ErrorCode = 16000172;
 #[doc = " The requested property, method, interface, enum, struct type, struct field,\n set element, or map key is not found.\n\n @since 26.0.0"]
-#[cfg(feature = "api-26")]
+#[cfg(feature = "api-26.0.0")]
 pub const AbilityRuntime_ErrorCode_ABILITY_RUNTIME_ERROR_CODE_PROPERTY_NOT_FOUND:
     AbilityRuntime_ErrorCode = 16000173;
 #[doc = " The runtime value type does not match the expected metadata type.\n\n @since 26.0.0"]
-#[cfg(feature = "api-26")]
+#[cfg(feature = "api-26.0.0")]
 pub const AbilityRuntime_ErrorCode_ABILITY_RUNTIME_ERROR_CODE_TYPE_MISMATCH:
     AbilityRuntime_ErrorCode = 16000174;
 #[doc = " The IPC request to the remote service fails.\n\n @since 26.0.0"]
-#[cfg(feature = "api-26")]
+#[cfg(feature = "api-26.0.0")]
 pub const AbilityRuntime_ErrorCode_ABILITY_RUNTIME_ERROR_CODE_SEND_REQUEST_FAILED:
     AbilityRuntime_ErrorCode = 16000175;
 #[doc = " Caller and target are not in the same application for {@link OH_ABILITY_RUNTIME_LAUNCH_MODE_IN_PROCESS} mode.\n\n @since 26.0.0"]
-#[cfg(feature = "api-26")]
+#[cfg(feature = "api-26.0.0")]
 pub const AbilityRuntime_ErrorCode_ABILITY_RUNTIME_ERROR_CODE_CROSS_APP_IN_PROCESS:
     AbilityRuntime_ErrorCode = 16000176;
 #[doc = " The native ability wrapper is invalid or incomplete.\n\n @since 26.0.0"]
-#[cfg(feature = "api-26")]
+#[cfg(feature = "api-26.0.0")]
 pub const AbilityRuntime_ErrorCode_ABILITY_RUNTIME_ERROR_CODE_ABILITY_WRAPPER_INVALID:
     AbilityRuntime_ErrorCode = 16000177;
 #[doc = " The type library metadata is invalid, for example, missing or duplicate main interface.\n\n @since 26.0.0"]
-#[cfg(feature = "api-26")]
+#[cfg(feature = "api-26.0.0")]
 pub const AbilityRuntime_ErrorCode_ABILITY_RUNTIME_ERROR_CODE_METADATA_INVALID:
     AbilityRuntime_ErrorCode = 16000178;
 #[doc = " The buffer is too small.\n\n @since 26.0.1"]
-#[cfg(feature = "api-26")]
+#[cfg(feature = "api-26.0.1")]
 pub const AbilityRuntime_ErrorCode_ABILITY_RUNTIME_ERROR_CODE_BUFFER_TOO_SMALL:
     AbilityRuntime_ErrorCode = 16000179;
 #[doc = " @brief Enumerates the error codes.\n\n @since 13"]
 #[cfg(feature = "api-13")]
 pub type AbilityRuntime_ErrorCode = u32;
-#[cfg(feature = "api-26")]
+#[cfg(feature = "api-26.0.1")]
 #[repr(C)]
 #[derive(Debug, Copy, Clone)]
 pub struct OH_AbilityRuntime_ChildProcessInfos {
     _unused: [u8; 0],
 }
 #[doc = " @brief Defines the pointer to OH_AbilityRuntime_ChildProcessInfos.\n @since 26.0.1"]
-#[cfg(feature = "api-26")]
+#[cfg(feature = "api-26.0.1")]
 pub type OH_AbilityRuntime_ChildProcessInfosHandle = *mut OH_AbilityRuntime_ChildProcessInfos;
-#[cfg(feature = "api-26")]
+#[cfg(feature = "api-26.0.1")]
 #[repr(C)]
 #[derive(Debug, Copy, Clone)]
 pub struct OH_AbilityRuntime_ChildProcessInfo {
     _unused: [u8; 0],
 }
 #[doc = " @brief Defines the pointer to OH_AbilityRuntime_ChildProcessInfo.\n @since 26.0.1"]
-#[cfg(feature = "api-26")]
+#[cfg(feature = "api-26.0.1")]
 pub type OH_AbilityRuntime_ChildProcessInfoHandle = *mut OH_AbilityRuntime_ChildProcessInfo;
 extern "C" {
     #[doc = " @brief Retrieves a specific child process info handle from the collection by its index.\n\n @param infos [in] Information about all child processes within the self application.\n @param index [in]The index of the child process info to retrieve. Must be strictly less than the count.\n @param info [out] The retrieved single child process info handle for the specified index.\n @return <ul>\n      <li>{@link ABILITY_RUNTIME_ERROR_CODE_NO_ERROR} if the operation is successful.</li>\n      <li>{@link ABILITY_RUNTIME_ERROR_CODE_PARAM_INVALID} if the arguments provided are invalid.</li>\n      </ul>\n @since 26.0.1"]
-    #[cfg(feature = "api-26")]
+    #[cfg(feature = "api-26.0.1")]
     pub fn OH_AbilityRuntime_GetChildProcessInfoByIndex(
         infos: OH_AbilityRuntime_ChildProcessInfosHandle,
         index: u32,
@@ -194,7 +194,7 @@ extern "C" {
 }
 extern "C" {
     #[doc = " @brief Gets PID of child process info.\n\n @param info [in] Pointer to child process info. It must not be NULL.\n @param pid [out] Pointer to child process PID. It must not be NULL.\n @return <ul>\n      <li>{@link ABILITY_RUNTIME_ERROR_CODE_NO_ERROR} if the operation is successful.</li>\n      <li>{@link ABILITY_RUNTIME_ERROR_CODE_PARAM_INVALID} if the arguments provided are invalid.</li>\n      </ul>\n @since 26.0.1"]
-    #[cfg(feature = "api-26")]
+    #[cfg(feature = "api-26.0.1")]
     pub fn OH_AbilityRuntime_ChildProcessInfo_GetPid(
         info: OH_AbilityRuntime_ChildProcessInfoHandle,
         pid: *mut i32,
@@ -202,7 +202,7 @@ extern "C" {
 }
 extern "C" {
     #[doc = " @brief Gets parent PID of child process info.\n\n @param info [in] Pointer to child process info. It must not be NULL.\n @param parentPid [out] Pointer to parent process PID. It must not be NULL.\n @return <ul>\n      <li>{@link ABILITY_RUNTIME_ERROR_CODE_NO_ERROR} if the operation is successful.</li>\n      <li>{@link ABILITY_RUNTIME_ERROR_CODE_PARAM_INVALID} if the arguments provided are invalid.</li>\n      </ul>\n @since 26.0.1"]
-    #[cfg(feature = "api-26")]
+    #[cfg(feature = "api-26.0.1")]
     pub fn OH_AbilityRuntime_ChildProcessInfo_GetParentPid(
         info: OH_AbilityRuntime_ChildProcessInfoHandle,
         parentPid: *mut i32,
@@ -210,7 +210,7 @@ extern "C" {
 }
 extern "C" {
     #[doc = " @brief Gets process name of child process info.\n\n @param info [in] Pointer to child process info. It must not be NULL.\n @param processName [out] Indicates a buffer to receive process name.\n @param processNameSize [in] Indicates size of buffer in bytes, including the trailing NUL.\n @param requiredSize [out] Required size in bytes, including the trailing NUL.\n @return <ul>\n      <li>{@link ABILITY_RUNTIME_ERROR_CODE_NO_ERROR} if the operation is successful.</li>\n      <li>{@link ABILITY_RUNTIME_ERROR_CODE_PARAM_INVALID} if processName or requiredSize is NULL,\n      or processNameSize is 0.</li>\n      <li>{@link ABILITY_RUNTIME_ERROR_CODE_BUFFER_TOO_SMALL} if the buffer is too small.</li>\n      <li>{@link ABILITY_RUNTIME_ERROR_CODE_INTERNAL} if string copy operation failed.</li>\n      </ul>\n @since 26.0.1"]
-    #[cfg(feature = "api-26")]
+    #[cfg(feature = "api-26.0.1")]
     pub fn OH_AbilityRuntime_ChildProcessInfo_GetProcessName(
         info: OH_AbilityRuntime_ChildProcessInfoHandle,
         processName: *mut ::std::os::raw::c_char,
@@ -220,7 +220,7 @@ extern "C" {
 }
 extern "C" {
     #[doc = " @brief Releases child process info collection.\n\n @param infos [in] The child process infos to be released. It must not be NULL.\n     After release, handle will be set to NULL.\n @since 26.0.1"]
-    #[cfg(feature = "api-26")]
+    #[cfg(feature = "api-26.0.1")]
     pub fn OH_AbilityRuntime_ReleaseChildProcessInfos(
         infos: *mut OH_AbilityRuntime_ChildProcessInfosHandle,
     );
@@ -535,7 +535,7 @@ extern "C" {
 }
 extern "C" {
     #[doc = " @brief Get the window mode from start options.\n\n @param startOptions [in] The start options to read.\n @param windowMode [out] The obtained window mode. It must not be NULL.\n @return <ul>\n         <li>{@link ABILITY_RUNTIME_ERROR_CODE_NO_ERROR} if the operation is successful.</li>\n         <li>{@link ABILITY_RUNTIME_ERROR_CODE_PARAM_INVALID} if any parameter is invalid.</li>\n         </ul>\n @since 26.0.0"]
-    #[cfg(feature = "api-26")]
+    #[cfg(feature = "api-26.0.0")]
     pub fn OH_AbilityRuntime_GetStartOptionsWindowModeValue(
         startOptions: *mut AbilityRuntime_StartOptions,
         windowMode: *mut AbilityRuntime_WindowMode,
@@ -543,7 +543,7 @@ extern "C" {
 }
 extern "C" {
     #[doc = " @brief Get the display ID from start options.\n\n @param startOptions [in] The start options to read.\n @param displayId [out] The obtained display ID. It must not be NULL.\n @return <ul>\n         <li>{@link ABILITY_RUNTIME_ERROR_CODE_NO_ERROR} if the operation is successful.</li>\n         <li>{@link ABILITY_RUNTIME_ERROR_CODE_PARAM_INVALID} if any parameter is invalid.</li>\n         </ul>\n @since 26.0.0"]
-    #[cfg(feature = "api-26")]
+    #[cfg(feature = "api-26.0.0")]
     pub fn OH_AbilityRuntime_GetStartOptionsDisplayIdValue(
         startOptions: *mut AbilityRuntime_StartOptions,
         displayId: *mut i32,
@@ -551,7 +551,7 @@ extern "C" {
 }
 extern "C" {
     #[doc = " @brief Get whether animation is enabled from start options.\n\n @param startOptions [in] The start options to read.\n @param withAnimation [out] The obtained animation flag. It must not be NULL.\n @return <ul>\n         <li>{@link ABILITY_RUNTIME_ERROR_CODE_NO_ERROR} if the operation is successful.</li>\n         <li>{@link ABILITY_RUNTIME_ERROR_CODE_PARAM_INVALID} if any parameter is invalid.</li>\n         </ul>\n @since 26.0.0"]
-    #[cfg(feature = "api-26")]
+    #[cfg(feature = "api-26.0.0")]
     pub fn OH_AbilityRuntime_GetStartOptionsWithAnimationValue(
         startOptions: *mut AbilityRuntime_StartOptions,
         withAnimation: *mut bool,
@@ -559,7 +559,7 @@ extern "C" {
 }
 extern "C" {
     #[doc = " @brief Get the window left position from start options.\n\n @param startOptions [in] The start options to read.\n @param windowLeft [out] The obtained window left position. It must not be NULL.\n @return <ul>\n         <li>{@link ABILITY_RUNTIME_ERROR_CODE_NO_ERROR} if the operation is successful.</li>\n         <li>{@link ABILITY_RUNTIME_ERROR_CODE_PARAM_INVALID} if any parameter is invalid.</li>\n         </ul>\n @since 26.0.0"]
-    #[cfg(feature = "api-26")]
+    #[cfg(feature = "api-26.0.0")]
     pub fn OH_AbilityRuntime_GetStartOptionsWindowLeftValue(
         startOptions: *mut AbilityRuntime_StartOptions,
         windowLeft: *mut i32,
@@ -567,7 +567,7 @@ extern "C" {
 }
 extern "C" {
     #[doc = " @brief Get the window top position from start options.\n\n @param startOptions [in] The start options to read.\n @param windowTop [out] The obtained window top position. It must not be NULL.\n @return <ul>\n         <li>{@link ABILITY_RUNTIME_ERROR_CODE_NO_ERROR} if the operation is successful.</li>\n         <li>{@link ABILITY_RUNTIME_ERROR_CODE_PARAM_INVALID} if any parameter is invalid.</li>\n         </ul>\n @since 26.0.0"]
-    #[cfg(feature = "api-26")]
+    #[cfg(feature = "api-26.0.0")]
     pub fn OH_AbilityRuntime_GetStartOptionsWindowTopValue(
         startOptions: *mut AbilityRuntime_StartOptions,
         windowTop: *mut i32,
@@ -575,7 +575,7 @@ extern "C" {
 }
 extern "C" {
     #[doc = " @brief Get the window height from start options.\n\n @param startOptions [in] The start options to read.\n @param windowHeight [out] The obtained window height. It must not be NULL.\n @return <ul>\n         <li>{@link ABILITY_RUNTIME_ERROR_CODE_NO_ERROR} if the operation is successful.</li>\n         <li>{@link ABILITY_RUNTIME_ERROR_CODE_PARAM_INVALID} if any parameter is invalid.</li>\n         </ul>\n @since 26.0.0"]
-    #[cfg(feature = "api-26")]
+    #[cfg(feature = "api-26.0.0")]
     pub fn OH_AbilityRuntime_GetStartOptionsWindowHeightValue(
         startOptions: *mut AbilityRuntime_StartOptions,
         windowHeight: *mut i32,
@@ -583,7 +583,7 @@ extern "C" {
 }
 extern "C" {
     #[doc = " @brief Get the window width from start options.\n\n @param startOptions [in] The start options to read.\n @param windowWidth [out] The obtained window width. It must not be NULL.\n @return <ul>\n         <li>{@link ABILITY_RUNTIME_ERROR_CODE_NO_ERROR} if the operation is successful.</li>\n         <li>{@link ABILITY_RUNTIME_ERROR_CODE_PARAM_INVALID} if any parameter is invalid.</li>\n         </ul>\n @since 26.0.0"]
-    #[cfg(feature = "api-26")]
+    #[cfg(feature = "api-26.0.0")]
     pub fn OH_AbilityRuntime_GetStartOptionsWindowWidthValue(
         startOptions: *mut AbilityRuntime_StartOptions,
         windowWidth: *mut i32,
@@ -591,7 +591,7 @@ extern "C" {
 }
 extern "C" {
     #[doc = " @brief Get the start visibility from start options.\n\n @param startOptions [in] The start options to read.\n @param startVisibility [out] The obtained start visibility. It must not be NULL.\n @return <ul>\n         <li>{@link ABILITY_RUNTIME_ERROR_CODE_NO_ERROR} if the operation is successful.</li>\n         <li>{@link ABILITY_RUNTIME_ERROR_CODE_PARAM_INVALID} if any parameter is invalid.</li>\n         </ul>\n @since 26.0.0"]
-    #[cfg(feature = "api-26")]
+    #[cfg(feature = "api-26.0.0")]
     pub fn OH_AbilityRuntime_GetStartOptionsStartVisibilityValue(
         startOptions: *mut AbilityRuntime_StartOptions,
         startVisibility: *mut AbilityRuntime_StartVisibility,
@@ -599,7 +599,7 @@ extern "C" {
 }
 extern "C" {
     #[doc = " @brief Get the start window background color from start options.\n\n @param startOptions [in] The start options to read.\n @param startWindowBackgroundColor [out] The pointer used to receive the UTF-8 background color string.\n     It must not be NULL and must point to NULL before the call.\n @param size [out] The length of the background color string, excluding the trailing NUL.\n     It must not be NULL.\n @return <ul>\n         <li>{@link ABILITY_RUNTIME_ERROR_CODE_NO_ERROR} if the operation is successful.</li>\n         <li>{@link ABILITY_RUNTIME_ERROR_CODE_PARAM_INVALID} if any parameter is invalid.</li>\n         <li>{@link ABILITY_RUNTIME_ERROR_CODE_INTERNAL} if error occurred in malloc.</li>\n         </ul>\n @note If the background color is not set, {@link ABILITY_RUNTIME_ERROR_CODE_NO_ERROR} is returned,\n       *startWindowBackgroundColor remains NULL, and *size is set to 0.\n @release free {startWindowBackgroundColor}\n @since 26.0.0"]
-    #[cfg(feature = "api-26")]
+    #[cfg(feature = "api-26.0.0")]
     pub fn OH_AbilityRuntime_GetStartOptionsStartWindowBackgroundColorValue(
         startOptions: *mut AbilityRuntime_StartOptions,
         startWindowBackgroundColor: *mut *mut ::std::os::raw::c_char,
@@ -608,7 +608,7 @@ extern "C" {
 }
 extern "C" {
     #[doc = " @brief Get the supported start window modes from start options.\n\n @param startOptions [in] The start options to read.\n @param supportedWindowModes [out] The pointer used to receive the supported start window modes.\n     It must not be NULL and must point to NULL before the call.\n @param size [out] The number of returned supported start window modes. It must not be NULL.\n @return <ul>\n         <li>{@link ABILITY_RUNTIME_ERROR_CODE_NO_ERROR} if the operation is successful.</li>\n         <li>{@link ABILITY_RUNTIME_ERROR_CODE_PARAM_INVALID} if any parameter is invalid.</li>\n         <li>{@link ABILITY_RUNTIME_ERROR_CODE_INTERNAL} if error occurred in malloc.</li>\n         </ul>\n @note If no supported window modes are set, {@link ABILITY_RUNTIME_ERROR_CODE_NO_ERROR} is returned,\n       *supportedWindowModes remains NULL, and *size is set to 0.\n @release free {supportedWindowModes}\n @since 26.0.0"]
-    #[cfg(feature = "api-26")]
+    #[cfg(feature = "api-26.0.0")]
     pub fn OH_AbilityRuntime_GetStartOptionsSupportedWindowModesValue(
         startOptions: *mut AbilityRuntime_StartOptions,
         supportedWindowModes: *mut *mut AbilityRuntime_SupportedWindowMode,
@@ -617,7 +617,7 @@ extern "C" {
 }
 extern "C" {
     #[doc = " @brief Get the minimum window width from start options.\n\n @param startOptions [in] The start options to read.\n @param minWindowWidth [out] The obtained minimum window width. It must not be NULL.\n @return <ul>\n         <li>{@link ABILITY_RUNTIME_ERROR_CODE_NO_ERROR} if the operation is successful.</li>\n         <li>{@link ABILITY_RUNTIME_ERROR_CODE_PARAM_INVALID} if any parameter is invalid.</li>\n         </ul>\n @since 26.0.0"]
-    #[cfg(feature = "api-26")]
+    #[cfg(feature = "api-26.0.0")]
     pub fn OH_AbilityRuntime_GetStartOptionsMinWindowWidthValue(
         startOptions: *mut AbilityRuntime_StartOptions,
         minWindowWidth: *mut i32,
@@ -625,7 +625,7 @@ extern "C" {
 }
 extern "C" {
     #[doc = " @brief Get the maximum window width from start options.\n\n @param startOptions [in] The start options to read.\n @param maxWindowWidth [out] The obtained maximum window width. It must not be NULL.\n @return <ul>\n         <li>{@link ABILITY_RUNTIME_ERROR_CODE_NO_ERROR} if the operation is successful.</li>\n         <li>{@link ABILITY_RUNTIME_ERROR_CODE_PARAM_INVALID} if any parameter is invalid.</li>\n         </ul>\n @since 26.0.0"]
-    #[cfg(feature = "api-26")]
+    #[cfg(feature = "api-26.0.0")]
     pub fn OH_AbilityRuntime_GetStartOptionsMaxWindowWidthValue(
         startOptions: *mut AbilityRuntime_StartOptions,
         maxWindowWidth: *mut i32,
@@ -633,7 +633,7 @@ extern "C" {
 }
 extern "C" {
     #[doc = " @brief Get the minimum window height from start options.\n\n @param startOptions [in] The start options to read.\n @param minWindowHeight [out] The obtained minimum window height. It must not be NULL.\n @return <ul>\n         <li>{@link ABILITY_RUNTIME_ERROR_CODE_NO_ERROR} if the operation is successful.</li>\n         <li>{@link ABILITY_RUNTIME_ERROR_CODE_PARAM_INVALID} if any parameter is invalid.</li>\n         </ul>\n @since 26.0.0"]
-    #[cfg(feature = "api-26")]
+    #[cfg(feature = "api-26.0.0")]
     pub fn OH_AbilityRuntime_GetStartOptionsMinWindowHeightValue(
         startOptions: *mut AbilityRuntime_StartOptions,
         minWindowHeight: *mut i32,
@@ -641,7 +641,7 @@ extern "C" {
 }
 extern "C" {
     #[doc = " @brief Get the maximum window height from start options.\n\n @param startOptions [in] The start options to read.\n @param maxWindowHeight [out] The obtained maximum window height. It must not be NULL.\n @return <ul>\n         <li>{@link ABILITY_RUNTIME_ERROR_CODE_NO_ERROR} if the operation is successful.</li>\n         <li>{@link ABILITY_RUNTIME_ERROR_CODE_PARAM_INVALID} if any parameter is invalid.</li>\n         </ul>\n @since 26.0.0"]
-    #[cfg(feature = "api-26")]
+    #[cfg(feature = "api-26.0.0")]
     pub fn OH_AbilityRuntime_GetStartOptionsMaxWindowHeightValue(
         startOptions: *mut AbilityRuntime_StartOptions,
         maxWindowHeight: *mut i32,
@@ -814,7 +814,7 @@ extern "C" {
 }
 extern "C" {
     #[doc = " @brief Acquires UIAbility child process infos of the current application.\n\n Includes child processes created via startAbility with ProcessMode.NEW_PROCESS_ATTACH_TO_PARENT.\n\n @param infos [out] Pointer to child process info collection. It must not be NULL.\n      When no child processes exist, the dereferenced value of the pointer **infos** is set to nullptr.\n @param count [out] Pointer to the number of child processes. It must not be NULL.\n @return <ul>\n      <li>{@link ABILITY_RUNTIME_ERROR_CODE_NO_ERROR} if the call is successful.</li>\n      <li>{@link ABILITY_RUNTIME_ERROR_CODE_PARAM_INVALID} if the arguments provided are invalid.</li>\n      <li>{@link ABILITY_RUNTIME_ERROR_CODE_INTERNAL} if an internal error occurs,\n      such as connect system service failed.</li>\n      </ul>\n @release OH_AbilityRuntime_ReleaseChildProcessInfos {infos}\n @since 26.0.1"]
-    #[cfg(feature = "api-26")]
+    #[cfg(feature = "api-26.0.1")]
     pub fn OH_AbilityRuntime_AcquireUIAbilityChildProcessInfos(
         infos: *mut OH_AbilityRuntime_ChildProcessInfosHandle,
         count: *mut u32,

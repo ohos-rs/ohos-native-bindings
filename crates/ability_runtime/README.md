@@ -12,6 +12,8 @@ cargo add ohos-ability-runtime-binding --features api-20
 
 > **Note**: `ApplicationContext` native C APIs were introduced in OpenHarmony **API 13**, so `ApplicationContext` and its methods are gated behind `api-13` (and higher `api-N` features such as `api-16`, `api-20`, `api-21`, `api-22`, `api-23`). Building with default features (API 12 baseline) compiles cleanly without referencing API 13+ symbols.
 
+The `api-26` alias enables `api-26.0.0`. Enable `api-26.0.1` only with SDK and runtime 26.0.1 or newer.
+
 ## Usage
 
 ```rust,no_run

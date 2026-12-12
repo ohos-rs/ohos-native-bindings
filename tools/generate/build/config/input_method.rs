@@ -4,6 +4,7 @@ use super::SysConfig;
 
 pub const INPUT_METHOD: Lazy<SysConfig> = Lazy::new(|| SysConfig {
     name: "ohos-input-method-sys",
+    baseline: "12",
     headers: vec![
         "inputmethod/inputmethod_controller_capi.h",
         "inputmethod/inputmethod_attach_options_capi.h",

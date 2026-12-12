@@ -4,6 +4,7 @@ use crate::SysConfig;
 
 pub const WINDOW_MANAGER: Lazy<SysConfig> = Lazy::new(|| SysConfig {
     name: "ohos-native-window-manager-sys",
+    baseline: "12",
     headers: vec![
         "window_manager/oh_window_comm.h",
         "window_manager/oh_window.h",

@@ -4,6 +4,7 @@ use crate::SysConfig;
 
 pub const NATIVE_BUFFER: Lazy<SysConfig> = Lazy::new(|| SysConfig {
     name: "ohos-native-buffer-sys",
+    baseline: "12",
     headers: vec![
         "native_buffer/buffer_common.h",
         "native_buffer/graphic_error_code.h",
