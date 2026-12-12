@@ -7,7 +7,7 @@
 // bindgen's bitfield accessors transmute/cast between identical types.
 #![allow(clippy::useless_transmute)]
 #![allow(clippy::unnecessary_cast)]
-
+#[cfg(target_env = "ohos")]
 #[link(name = "scsi.z")]
 unsafe extern "C" {}
 
@@ -19,84 +19,62 @@ pub const SCSIPERIPHERAL_VENDOR_ID_LEN: u32 = 8;
 pub const SCSIPERIPHERAL_PRODUCT_ID_LEN: u32 = 16;
 pub const SCSIPERIPHERAL_PRODUCT_REV_LEN: u32 = 4;
 #[doc = " Permission denied."]
-#[cfg(feature = "api-18")]
 pub const ScsiPeripheral_DdkErrCode_SCSIPERIPHERAL_DDK_NO_PERM: ScsiPeripheral_DdkErrCode = 201;
 #[doc = " Invalid parameter."]
-#[cfg(feature = "api-18")]
 pub const ScsiPeripheral_DdkErrCode_SCSIPERIPHERAL_DDK_INVALID_PARAMETER:
     ScsiPeripheral_DdkErrCode = 401;
 #[doc = " Operation success."]
-#[cfg(feature = "api-18")]
 pub const ScsiPeripheral_DdkErrCode_SCSIPERIPHERAL_DDK_SUCCESS: ScsiPeripheral_DdkErrCode =
     31700000;
 #[doc = " Memory-related errors, such as insufficient memory, memory data replication failure, or memory request failure."]
-#[cfg(feature = "api-18")]
 pub const ScsiPeripheral_DdkErrCode_SCSIPERIPHERAL_DDK_MEMORY_ERROR: ScsiPeripheral_DdkErrCode =
     31700001;
 #[doc = " Invalid operation."]
-#[cfg(feature = "api-18")]
 pub const ScsiPeripheral_DdkErrCode_SCSIPERIPHERAL_DDK_INVALID_OPERATION:
     ScsiPeripheral_DdkErrCode = 31700002;
 #[doc = " Device input/output operation failed."]
-#[cfg(feature = "api-18")]
 pub const ScsiPeripheral_DdkErrCode_SCSIPERIPHERAL_DDK_IO_ERROR: ScsiPeripheral_DdkErrCode =
     31700003;
 #[doc = " Transfer timeout."]
-#[cfg(feature = "api-18")]
 pub const ScsiPeripheral_DdkErrCode_SCSIPERIPHERAL_DDK_TIMEOUT: ScsiPeripheral_DdkErrCode =
     31700004;
 #[doc = " DDK initialization error, or DDK uninitialized."]
-#[cfg(feature = "api-18")]
 pub const ScsiPeripheral_DdkErrCode_SCSIPERIPHERAL_DDK_INIT_ERROR: ScsiPeripheral_DdkErrCode =
     31700005;
 #[doc = " Communication with the SCSI Peripheral DDK failed."]
-#[cfg(feature = "api-18")]
 pub const ScsiPeripheral_DdkErrCode_SCSIPERIPHERAL_DDK_SERVICE_ERROR: ScsiPeripheral_DdkErrCode =
     31700006;
 #[doc = " Device not found."]
-#[cfg(feature = "api-18")]
 pub const ScsiPeripheral_DdkErrCode_SCSIPERIPHERAL_DDK_DEVICE_NOT_FOUND: ScsiPeripheral_DdkErrCode =
     31700007;
 #[doc = " @brief SCSI Peripheral DDK error codes.\n\n @since 18"]
-#[cfg(feature = "api-18")]
 pub type ScsiPeripheral_DdkErrCode = u32;
 #[doc = " Normal state."]
-#[cfg(feature = "api-18")]
 pub const ScsiPeripheral_Status_SCSIPERIPHERAL_STATUS_GOOD: ScsiPeripheral_Status = 0;
 #[doc = " Status check required."]
-#[cfg(feature = "api-18")]
 pub const ScsiPeripheral_Status_SCSIPERIPHERAL_STATUS_CHECK_CONDITION_NEEDED:
     ScsiPeripheral_Status = 2;
 #[doc = " Conditions met."]
-#[cfg(feature = "api-18")]
 pub const ScsiPeripheral_Status_SCSIPERIPHERAL_STATUS_CONDITION_MET: ScsiPeripheral_Status = 4;
 #[doc = " Occupying."]
-#[cfg(feature = "api-18")]
 pub const ScsiPeripheral_Status_SCSIPERIPHERAL_STATUS_BUSY: ScsiPeripheral_Status = 8;
 #[doc = " Resource reservation conflict."]
-#[cfg(feature = "api-18")]
 pub const ScsiPeripheral_Status_SCSIPERIPHERAL_STATUS_RESERVATION_CONFLICT: ScsiPeripheral_Status =
     24;
 #[doc = " Task set already full."]
-#[cfg(feature = "api-18")]
 pub const ScsiPeripheral_Status_SCSIPERIPHERAL_STATUS_TASK_SET_FULL: ScsiPeripheral_Status = 40;
 #[doc = " ACA activity status."]
-#[cfg(feature = "api-18")]
 pub const ScsiPeripheral_Status_SCSIPERIPHERAL_STATUS_ACA_ACTIVE: ScsiPeripheral_Status = 48;
 #[doc = " Task aborted."]
-#[cfg(feature = "api-18")]
 pub const ScsiPeripheral_Status_SCSIPERIPHERAL_STATUS_TASK_ABORTED: ScsiPeripheral_Status = 64;
 #[doc = " @brief Enumerates the SCSI status codes used for the response.\n\n @since 18"]
-#[cfg(feature = "api-18")]
 pub type ScsiPeripheral_Status = u32;
-#[cfg(feature = "api-18")]
 #[repr(C)]
 #[derive(Debug, Copy, Clone)]
 pub struct ScsiPeripheral_Device {
     _unused: [u8; 0],
 }
 #[doc = " @brief Represents the device memory mapping created by calling {@link OH_ScsiPeripheral_CreateDeviceMemMap}. The\n buffer that uses the device memory mapping can provide better performance.\n\n @since 18"]
-#[cfg(feature = "api-18")]
 #[repr(C)]
 #[derive(Debug, Copy, Clone)]
 pub struct ScsiPeripheral_DeviceMemMap {
@@ -112,7 +90,6 @@ pub struct ScsiPeripheral_DeviceMemMap {
     pub transferredLength: u32,
 }
 #[doc = " @brief Defines the read/write operation request.\n\n @since 18"]
-#[cfg(feature = "api-18")]
 #[repr(C)]
 #[derive(Debug, Copy, Clone)]
 pub struct ScsiPeripheral_IORequest {
@@ -132,7 +109,6 @@ pub struct ScsiPeripheral_IORequest {
     pub timeout: u32,
 }
 #[doc = " @brief Defines the request structure.\n\n @since 18"]
-#[cfg(feature = "api-18")]
 #[repr(C)]
 #[derive(Debug, Copy, Clone)]
 pub struct ScsiPeripheral_Request {
@@ -148,7 +124,6 @@ pub struct ScsiPeripheral_Request {
     pub timeout: u32,
 }
 #[doc = " @brief Defines the response structure.\n\n @since 18"]
-#[cfg(feature = "api-18")]
 #[repr(C)]
 #[derive(Debug, Copy, Clone)]
 pub struct ScsiPeripheral_Response {
@@ -172,7 +147,6 @@ pub struct ScsiPeripheral_Response {
     pub duration: u32,
 }
 #[doc = " @brief Defines the request structure of the **test unit ready** command.\n\n @since 18"]
-#[cfg(feature = "api-18")]
 #[repr(C)]
 #[derive(Debug, Copy, Clone)]
 pub struct ScsiPeripheral_TestUnitReadyRequest {
@@ -182,7 +156,6 @@ pub struct ScsiPeripheral_TestUnitReadyRequest {
     pub timeout: u32,
 }
 #[doc = " @brief Defines the request structure of the **inquiry** command.\n\n @since 18"]
-#[cfg(feature = "api-18")]
 #[repr(C)]
 #[derive(Debug, Copy, Clone)]
 pub struct ScsiPeripheral_InquiryRequest {
@@ -198,7 +171,6 @@ pub struct ScsiPeripheral_InquiryRequest {
     pub timeout: u32,
 }
 #[doc = " @brief Defines the SCSI inquiry data.\n\n @since 18"]
-#[cfg(feature = "api-18")]
 #[repr(C)]
 #[derive(Debug, Copy, Clone)]
 pub struct ScsiPeripheral_InquiryInfo {
@@ -214,7 +186,6 @@ pub struct ScsiPeripheral_InquiryInfo {
     pub data: *mut ScsiPeripheral_DeviceMemMap,
 }
 #[doc = " @brief Request structure of the **read capacity** command.\n\n @since 18"]
-#[cfg(feature = "api-18")]
 #[repr(C)]
 #[derive(Debug, Copy, Clone)]
 pub struct ScsiPeripheral_ReadCapacityRequest {
@@ -228,7 +199,6 @@ pub struct ScsiPeripheral_ReadCapacityRequest {
     pub timeout: u32,
 }
 #[doc = " @brief Defines the SCSI read capacity.\n\n @since 18"]
-#[cfg(feature = "api-18")]
 #[repr(C)]
 #[derive(Debug, Copy, Clone)]
 pub struct ScsiPeripheral_CapacityInfo {
@@ -238,7 +208,6 @@ pub struct ScsiPeripheral_CapacityInfo {
     pub lbLength: u32,
 }
 #[doc = " @brief Defines the request structure of the **Request Sense** command.\n\n @since 18"]
-#[cfg(feature = "api-18")]
 #[repr(C)]
 #[derive(Debug, Copy, Clone)]
 pub struct ScsiPeripheral_RequestSenseRequest {
@@ -252,7 +221,6 @@ pub struct ScsiPeripheral_RequestSenseRequest {
     pub timeout: u32,
 }
 #[doc = " @brief Defines the basic information about the sense data.\n\n @since 18"]
-#[cfg(feature = "api-18")]
 #[repr(C)]
 #[derive(Debug, Copy, Clone)]
 pub struct ScsiPeripheral_BasicSenseInfo {
@@ -270,7 +238,6 @@ pub struct ScsiPeripheral_BasicSenseInfo {
     pub senseKeySpecific: u32,
 }
 #[doc = " @brief Defines the request structure of the **verify** command.\n\n @since 18"]
-#[cfg(feature = "api-18")]
 #[repr(C)]
 #[derive(Debug, Copy, Clone)]
 pub struct ScsiPeripheral_VerifyRequest {
@@ -289,17 +256,14 @@ pub struct ScsiPeripheral_VerifyRequest {
 }
 extern "C" {
     #[doc = " @brief Initializes the SCSI Peripheral DDK.\n\n @permission ohos.permission.ACCESS_DDK_SCSI_PERIPHERAL\n @return {@link SCSIPERIPHERAL_DDK_SUCCESS}: The API call is successful.\n     {@link SCSIPERIPHERAL_DDK_NO_PERM}: The permission verification fails.\n     {@link SCSIPERIPHERAL_DDK_INIT_ERROR}: The DDK initialization fails.\n     {@link SCSIPERIPHERAL_DDK_SERVICE_ERROR}: The communication with the DDK service fails.\n @since 18"]
-    #[cfg(feature = "api-18")]
     pub fn OH_ScsiPeripheral_Init() -> i32;
 }
 extern "C" {
     #[doc = " @brief Releases the SCSI Peripheral DDK.\n\n @permission ohos.permission.ACCESS_DDK_SCSI_PERIPHERAL\n @return {@link SCSIPERIPHERAL_DDK_SUCCESS}: The API call is successful.\n     {@link SCSIPERIPHERAL_DDK_NO_PERM}: The permission verification fails.\n     {@link SCSIPERIPHERAL_DDK_INIT_ERROR}: The DDK is not initialized.\n     {@link SCSIPERIPHERAL_DDK_SERVICE_ERROR}: The communication with the DDK service fails.\n @since 18"]
-    #[cfg(feature = "api-18")]
     pub fn OH_ScsiPeripheral_Release() -> i32;
 }
 extern "C" {
     #[doc = " @brief Opens the SCSI device specified by **deviceId** and **interfaceIndex**. The **deviceId** can be obtained by\n shifting the bus number of the USB device left by 32 bits and then performing a bitwise OR operation with the device\n address. **interfaceIndex** refers to the index of the USB interface to be opened.\n\n @permission ohos.permission.ACCESS_DDK_SCSI_PERIPHERAL\n @param deviceId Device ID.\n @param interfaceIndex Interface index for the API of the SCSI device.\n @param dev Device handle. For details, see {@link ScsiPeripheral_Device}.\n @return {@link SCSIPERIPHERAL_DDK_SUCCESS}: The API call is successful.\n     {@link SCSIPERIPHERAL_DDK_NO_PERM}: The permission verification fails.\n     {@link SCSIPERIPHERAL_DDK_INIT_ERROR}: The DDK is not initialized.\n     {@link SCSIPERIPHERAL_DDK_INVALID_PARAMETER}: The input **dev** or ***dev** is null.\n     {@link SCSIPERIPHERAL_DDK_SERVICE_ERROR}: The communication with the DDK service fails.\n     {@link SCSIPERIPHERAL_DDK_MEMORY_ERROR}: The memory operation fails.\n     {@link SCSIPERIPHERAL_DDK_IO_ERROR}: An I/O error occurs.\n     {@link SCSIPERIPHERAL_DDK_DEVICE_NOT_FOUND}: No device is found based on the specified **deviceId** and\n     **interfaceIndex**.\n     {@link SCSIPERIPHERAL_DDK_INVALID_OPERATION}: The operation is not supported.\n @since 18"]
-    #[cfg(feature = "api-18")]
     pub fn OH_ScsiPeripheral_Open(
         deviceId: u64,
         interfaceIndex: u8,
@@ -308,12 +272,10 @@ extern "C" {
 }
 extern "C" {
     #[doc = " @brief Closes the SCSI device.\n\n @permission ohos.permission.ACCESS_DDK_SCSI_PERIPHERAL\n @param dev Device handle. For details, see {@link ScsiPeripheral_Device}.\n @return {@link SCSIPERIPHERAL_DDK_SUCCESS}: The API call is successful.\n     {@link SCSIPERIPHERAL_DDK_NO_PERM}: The permission verification fails.\n     {@link SCSIPERIPHERAL_DDK_INIT_ERROR}: The DDK is not initialized.\n     {@link SCSIPERIPHERAL_DDK_INVALID_PARAMETER}: The input **dev** or ***dev** is null.\n     {@link SCSIPERIPHERAL_DDK_SERVICE_ERROR}: The communication with the DDK service fails.\n     {@link SCSIPERIPHERAL_DDK_IO_ERROR}: An I/O error occurs.\n @since 18"]
-    #[cfg(feature = "api-18")]
     pub fn OH_ScsiPeripheral_Close(dev: *mut *mut ScsiPeripheral_Device) -> i32;
 }
 extern "C" {
     #[doc = " @brief Checks whether the logical unit is ready.\n\n @permission ohos.permission.ACCESS_DDK_SCSI_PERIPHERAL\n @param dev Device handle. For details, see {@link ScsiPeripheral_Device}.\n @param request Request of the **test unit ready** command.\n     For details, see {@link ScsiPeripheral_TestUnitReadyRequest}.\n @param response Response returned by the **test unit ready** command.\n     For details, see {@link ScsiPeripheral_Response}.\n @return {@link SCSIPERIPHERAL_DDK_SUCCESS}: The API call is successful.\n     {@link SCSIPERIPHERAL_DDK_NO_PERM}: The permission verification fails.\n     {@link SCSIPERIPHERAL_DDK_INIT_ERROR}: The DDK is not initialized.\n     {@link SCSIPERIPHERAL_DDK_INVALID_PARAMETER}: The input **dev**, **request**, or **response** is null.\n     {@link SCSIPERIPHERAL_DDK_SERVICE_ERROR}: The communication with the DDK service fails.\n     {@link SCSIPERIPHERAL_DDK_MEMORY_ERROR}: The memory operation fails.\n     {@link SCSIPERIPHERAL_DDK_IO_ERROR}: An I/O error occurs.\n     {@link SCSIPERIPHERAL_DDK_TIMEOUT}: The transmission times out.\n     {@link SCSIPERIPHERAL_DDK_INVALID_OPERATION}: The operation is not supported.\n @since 18"]
-    #[cfg(feature = "api-18")]
     pub fn OH_ScsiPeripheral_TestUnitReady(
         dev: *mut ScsiPeripheral_Device,
         request: *mut ScsiPeripheral_TestUnitReadyRequest,
@@ -322,7 +284,6 @@ extern "C" {
 }
 extern "C" {
     #[doc = " @brief Queries basic information about the SCSI device.\n\n @permission ohos.permission.ACCESS_DDK_SCSI_PERIPHERAL\n @param dev Device handle. For details, see {@link ScsiPeripheral_Device}.\n @param request Request of the **inquiry** command. For details, see {@link ScsiPeripheral_InquiryRequest}.\n @param inquiryInfo Query result returned by the **inquiry** command.\n     For details, see {@link ScsiPeripheral_InquiryInfo}.\n @param response Raw response returned by the inquiry command. For details, see {@link ScsiPeripheral_Response}.\n @return {@link SCSIPERIPHERAL_DDK_SUCCESS}: The API call is successful.\n     {@link SCSIPERIPHERAL_DDK_NO_PERM}: The permission verification fails.\n     {@link SCSIPERIPHERAL_DDK_INIT_ERROR}: The DDK is not initialized.\n     {@link SCSIPERIPHERAL_DDK_INVALID_PARAMETER}: The input **dev**, **request**, **inquiryInfo**,\n     **inquiryInfo->data**, or **response** is null.\n     {@link SCSIPERIPHERAL_DDK_SERVICE_ERROR}: The communication with the DDK service fails.\n     {@link SCSIPERIPHERAL_DDK_MEMORY_ERROR}: The memory operation fails.\n     {@link SCSIPERIPHERAL_DDK_IO_ERROR}: An I/O error occurs.\n     {@link SCSIPERIPHERAL_DDK_TIMEOUT}: The transmission times out.\n     {@link SCSIPERIPHERAL_DDK_INVALID_OPERATION}: The operation is not supported.\n @since 18"]
-    #[cfg(feature = "api-18")]
     pub fn OH_ScsiPeripheral_Inquiry(
         dev: *mut ScsiPeripheral_Device,
         request: *mut ScsiPeripheral_InquiryRequest,
@@ -332,7 +293,6 @@ extern "C" {
 }
 extern "C" {
     #[doc = " @brief Obtains the capacity information about the SCSI device.\n\n @permission ohos.permission.ACCESS_DDK_SCSI_PERIPHERAL\n @param dev Device handle. For details, see {@link ScsiPeripheral_Device}.\n @param request Request of the **read capacity** command.\n     For details, see {@link ScsiPeripheral_ReadCapacityRequest}.\n @param capacityInfo Capacity information returned by the **read capacity** command.\n     For details, see {@link ScsiPeripheral_CapacityInfo}.\n @param response Original response returned by the **read capacity** command.\n     For details, see {@link ScsiPeripheral_Response}.\n @return {@link SCSIPERIPHERAL_DDK_SUCCESS}: The API call is successful.\n     {@link SCSIPERIPHERAL_DDK_NO_PERM}: The permission verification fails.\n     {@link SCSIPERIPHERAL_DDK_INIT_ERROR}: The DDK is not initialized.\n     {@link SCSIPERIPHERAL_DDK_INVALID_PARAMETER}: The input **dev**, **request**, **capacityInfo**, or **response**\n     is null.\n     {@link SCSIPERIPHERAL_DDK_SERVICE_ERROR}: The communication with the DDK service fails.\n     {@link SCSIPERIPHERAL_DDK_MEMORY_ERROR}: The memory operation fails.\n     {@link SCSIPERIPHERAL_DDK_IO_ERROR}: An I/O error occurs.\n     {@link SCSIPERIPHERAL_DDK_TIMEOUT}: The transmission times out.\n     {@link SCSIPERIPHERAL_DDK_INVALID_OPERATION}: The operation is not supported.\n @since 18"]
-    #[cfg(feature = "api-18")]
     pub fn OH_ScsiPeripheral_ReadCapacity10(
         dev: *mut ScsiPeripheral_Device,
         request: *mut ScsiPeripheral_ReadCapacityRequest,
@@ -342,7 +302,6 @@ extern "C" {
 }
 extern "C" {
     #[doc = " @brief Obtains sense data, that is, information returned by the SCSI device to the host to report the device status,\n error information, and diagnosis information.\n\n @permission ohos.permission.ACCESS_DDK_SCSI_PERIPHERAL\n @param dev Device handle. For details, see {@link ScsiPeripheral_Device}.\n @param request Request of the **Request Sense** command.\n     For details, see {@link ScsiPeripheral_RequestSenseRequest}.\n @param response Response returned by the **Request Sense** command.\n     For details, see {@link ScsiPeripheral_Response}.\n @return {@link SCSIPERIPHERAL_DDK_SUCCESS}: The API call is successful.\n     {@link SCSIPERIPHERAL_DDK_NO_PERM}: The permission verification fails.\n     {@link SCSIPERIPHERAL_DDK_INIT_ERROR}: The DDK is not initialized.\n     {@link SCSIPERIPHERAL_DDK_INVALID_PARAMETER}: The input **dev**, **request**, or **response** is null.\n     {@link SCSIPERIPHERAL_DDK_SERVICE_ERROR}: The communication with the DDK service fails.\n     {@link SCSIPERIPHERAL_DDK_MEMORY_ERROR}: The memory operation fails.\n     {@link SCSIPERIPHERAL_DDK_IO_ERROR}: An I/O error occurs.\n     {@link SCSIPERIPHERAL_DDK_TIMEOUT}: The transmission times out.\n     {@link SCSIPERIPHERAL_DDK_INVALID_OPERATION}: The operation is not supported.\n @since 18"]
-    #[cfg(feature = "api-18")]
     pub fn OH_ScsiPeripheral_RequestSense(
         dev: *mut ScsiPeripheral_Device,
         request: *mut ScsiPeripheral_RequestSenseRequest,
@@ -351,7 +310,6 @@ extern "C" {
 }
 extern "C" {
     #[doc = " @brief Reads data from the specified logical block(s).\n\n @permission ohos.permission.ACCESS_DDK_SCSI_PERIPHERAL\n @param dev Device handle. For details, see {@link ScsiPeripheral_Device}.\n @param request Request of the **read** command. For details, see {@link ScsiPeripheral_IORequest}.\n @param response Response returned by the **read** command. For details, see {@link ScsiPeripheral_Response}.\n @return {@link SCSIPERIPHERAL_DDK_SUCCESS}: The API call is successful.\n     {@link SCSIPERIPHERAL_DDK_NO_PERM}: The permission verification fails.\n     {@link SCSIPERIPHERAL_DDK_INIT_ERROR}: The DDK is not initialized.\n     {@link SCSIPERIPHERAL_DDK_INVALID_PARAMETER}: The input **dev**, **request**, **request->data**, or **response**\n     is null.\n     {@link SCSIPERIPHERAL_DDK_SERVICE_ERROR}: The communication with the DDK service fails.\n     {@link SCSIPERIPHERAL_DDK_MEMORY_ERROR}: The memory operation fails.\n     {@link SCSIPERIPHERAL_DDK_IO_ERROR}: An I/O error occurs.\n     {@link SCSIPERIPHERAL_DDK_TIMEOUT}: The transmission times out.\n     {@link SCSIPERIPHERAL_DDK_INVALID_OPERATION}: The operation is not supported.\n @since 18"]
-    #[cfg(feature = "api-18")]
     pub fn OH_ScsiPeripheral_Read10(
         dev: *mut ScsiPeripheral_Device,
         request: *mut ScsiPeripheral_IORequest,
@@ -360,7 +318,6 @@ extern "C" {
 }
 extern "C" {
     #[doc = " @brief Writes data to the specified logical block(s) of a device.\n\n @permission ohos.permission.ACCESS_DDK_SCSI_PERIPHERAL\n @param dev Device handle. For details, see {@link ScsiPeripheral_Device}.\n @param request Request of the **write** command. For details, see {@link ScsiPeripheral_IORequest}.\n @param response Response returned by the **write** command. For details, see {@link ScsiPeripheral_Response}.\n @return {@link SCSIPERIPHERAL_DDK_SUCCESS}: The API call is successful.\n     {@link SCSIPERIPHERAL_DDK_NO_PERM}: The permission verification fails.\n     {@link SCSIPERIPHERAL_DDK_INIT_ERROR}: The DDK is not initialized.\n     {@link SCSIPERIPHERAL_DDK_INVALID_PARAMETER}: The input **dev**, **request**, **request->data**, or **response**\n     is null.\n     {@link SCSIPERIPHERAL_DDK_SERVICE_ERROR}: The communication with the DDK service fails.\n     {@link SCSIPERIPHERAL_DDK_MEMORY_ERROR}: The memory operation fails.\n     {@link SCSIPERIPHERAL_DDK_IO_ERROR}: An I/O error occurs.\n     {@link SCSIPERIPHERAL_DDK_TIMEOUT}: The transmission times out.\n     {@link SCSIPERIPHERAL_DDK_INVALID_OPERATION}: The operation is not supported.\n @since 18"]
-    #[cfg(feature = "api-18")]
     pub fn OH_ScsiPeripheral_Write10(
         dev: *mut ScsiPeripheral_Device,
         request: *mut ScsiPeripheral_IORequest,
@@ -369,7 +326,6 @@ extern "C" {
 }
 extern "C" {
     #[doc = " @brief Verifies the specified logical block(s).\n\n @permission ohos.permission.ACCESS_DDK_SCSI_PERIPHERAL\n @param dev Device handle. For details, see {@link ScsiPeripheral_Device}.\n @param request Request of the **verify** command. For details, see {@link ScsiPeripheral_VerifyRequest}.\n @param response Response returned by the **verify** command. For details, see {@link ScsiPeripheral_Response}.\n @return {@link SCSIPERIPHERAL_DDK_SUCCESS}: The API call is successful.\n     {@link SCSIPERIPHERAL_DDK_NO_PERM}: The permission verification fails.\n     {@link SCSIPERIPHERAL_DDK_INIT_ERROR}: The DDK is not initialized.\n     {@link SCSIPERIPHERAL_DDK_INVALID_PARAMETER}: The input **dev**, **request**, or **response** is null.\n     {@link SCSIPERIPHERAL_DDK_SERVICE_ERROR}: The communication with the DDK service fails.\n     {@link SCSIPERIPHERAL_DDK_MEMORY_ERROR}: The memory operation fails.\n     {@link SCSIPERIPHERAL_DDK_IO_ERROR}: An I/O error occurs.\n     {@link SCSIPERIPHERAL_DDK_TIMEOUT}: The transmission times out.\n     {@link SCSIPERIPHERAL_DDK_INVALID_OPERATION}: The operation is not supported.\n @since 18"]
-    #[cfg(feature = "api-18")]
     pub fn OH_ScsiPeripheral_Verify10(
         dev: *mut ScsiPeripheral_Device,
         request: *mut ScsiPeripheral_VerifyRequest,
@@ -378,7 +334,6 @@ extern "C" {
 }
 extern "C" {
     #[doc = " @brief Sends SCSI commands in CDB mode.\n\n @permission ohos.permission.ACCESS_DDK_SCSI_PERIPHERAL\n @param dev Device handle. For details, see {@link ScsiPeripheral_Device}.\n @param request Request. For details, see {@link ScsiPeripheral_Request}.\n @param response Response. For details, see {@link ScsiPeripheral_Response}.\n @return {@link SCSIPERIPHERAL_DDK_SUCCESS}: The API call is successful.\n     {@link SCSIPERIPHERAL_DDK_NO_PERM}: The permission verification fails.\n     {@link SCSIPERIPHERAL_DDK_INIT_ERROR}: The DDK is not initialized.\n     {@link SCSIPERIPHERAL_DDK_INVALID_PARAMETER}: The input **dev**, **request**, **request->data**, or **response**\n     is null, or **request->cdbLength** is 0.\n     {@link SCSIPERIPHERAL_DDK_SERVICE_ERROR}: The communication with the DDK service fails.\n     {@link SCSIPERIPHERAL_DDK_MEMORY_ERROR}: The memory operation fails.\n     {@link SCSIPERIPHERAL_DDK_IO_ERROR}: An I/O error occurs.\n     {@link SCSIPERIPHERAL_DDK_TIMEOUT}: The transmission times out.\n     {@link SCSIPERIPHERAL_DDK_INVALID_OPERATION}: The operation is not supported.\n @since 18"]
-    #[cfg(feature = "api-18")]
     pub fn OH_ScsiPeripheral_SendRequestByCdb(
         dev: *mut ScsiPeripheral_Device,
         request: *mut ScsiPeripheral_Request,
@@ -387,7 +342,6 @@ extern "C" {
 }
 extern "C" {
     #[doc = " @brief Creates a buffer. To avoid resource leakage, use {@link OH_ScsiPeripheral_DestroyDeviceMemMap} to destroy a\n buffer after use.\n\n @param dev Device handle. For details, see {@link ScsiPeripheral_Device}.\n @param size Buffer size.\n @param devMmap Device memory mapping used to return the created buffer to the caller.\n     For details, see {@link ScsiPeripheral_DeviceMemMap}.\n @return {@link SCSIPERIPHERAL_DDK_SUCCESS}: The API call is successful.\n     {@link SCSIPERIPHERAL_DDK_INVALID_PARAMETER}: The input **dev**, **devMmap**, or ***devMmap** is null.\n     {@link SCSIPERIPHERAL_DDK_MEMORY_ERROR}: The memory operation fails.\n @since 18"]
-    #[cfg(feature = "api-18")]
     pub fn OH_ScsiPeripheral_CreateDeviceMemMap(
         dev: *mut ScsiPeripheral_Device,
         size: usize,
@@ -396,12 +350,10 @@ extern "C" {
 }
 extern "C" {
     #[doc = " @brief Destroys a buffer. To prevent resource leakage, destroy a buffer in time after use.\n\n @param devMmap Buffer to be destroyed, which is created by calling {@link OH_ScsiPeripheral_CreateDeviceMemMap}.\n     For details, see {@link ScsiPeripheral_DeviceMemMap}.\n @return {@link SCSIPERIPHERAL_DDK_SUCCESS}: The API call is successful.\n     {@link SCSIPERIPHERAL_DDK_INVALID_PARAMETER}: The input **devMmap** is null.\n     {@link SCSIPERIPHERAL_DDK_MEMORY_ERROR}: The memory operation fails.\n @since 18"]
-    #[cfg(feature = "api-18")]
     pub fn OH_ScsiPeripheral_DestroyDeviceMemMap(devMmap: *mut ScsiPeripheral_DeviceMemMap) -> i32;
 }
 extern "C" {
     #[doc = " @brief Parses basic sense data, including the **Information**, **Command specific information**,\n and **Sense key specific** fields.\n\n @param senseData Sense data to be parsed.\n @param senseDataLen Length of sense data.\n @param senseInfo Basic sense data after parsing. For details, see {@link ScsiPeripheral_BasicSenseInfo}.\n @return {@link SCSIPERIPHERAL_DDK_SUCCESS}: The API call is successful.\n     {@link SCSIPERIPHERAL_DDK_INVALID_PARAMETER}: The input **senseData** is not a descriptor or is not of the fixed\n     format, or **senseDataLen** is smaller than {@link SCSIPERIPHERAL_MIN_DESCRIPTOR_FORMAT_SENSE}\n     or {@link SCSIPERIPHERAL_MIN_FIXED_FORMAT_SENSE}.\n @since 18"]
-    #[cfg(feature = "api-18")]
     pub fn OH_ScsiPeripheral_ParseBasicSenseInfo(
         senseData: *mut u8,
         senseDataLen: u8,
