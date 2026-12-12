@@ -20,7 +20,7 @@ use ohos_udmf_sys::{
 
 #[cfg(feature = "api-13")]
 use crate::UdsArrayBuffer;
-use crate::{error::check_status, UdmfError, Uds, UdsHtml, UdsHyperlink, UdsPlainText};
+use crate::{UdmfError, Uds, UdsHtml, UdsHyperlink, UdsPlainText};
 
 pub struct UdmfRecord {
     pub(crate) raw: NonNull<OH_UdmfRecord>,
@@ -47,7 +47,7 @@ impl UdmfRecord {
         // SAFETY: the owner keeps the record live. The SDK copies the identifier
         // and bytes synchronously; despite the older mutable declaration, it
         // does not write to the input buffer or retain either input pointer.
-        check_status(unsafe {
+        UdmfError::check_status(unsafe {
             OH_UdmfRecord_AddGeneralEntry(
                 self.raw.as_ptr(),
                 id.as_ptr(),
@@ -60,7 +60,9 @@ impl UdmfRecord {
     /// Adds a hyperlink with its URL and description (API 12).
     pub fn add_hyperlink(&self, link: &UdsHyperlink) -> Result<(), UdmfError> {
         // SAFETY: both handles are live. The SDK retains the hyperlink contents.
-        check_status(unsafe { OH_UdmfRecord_AddHyperlink(self.raw.as_ptr(), link.raw.as_ptr()) })
+        UdmfError::check_status(unsafe {
+            OH_UdmfRecord_AddHyperlink(self.raw.as_ptr(), link.raw.as_ptr())
+        })
     }
 
     /// Adds the buffer under a UDMF type identifier (API 13).
@@ -74,7 +76,7 @@ impl UdmfRecord {
         let id = CString::new(type_id).map_err(|e| UdmfError::CommonError(e.to_string()))?;
         // SAFETY: the identifier and both handles are live for the call.
         // Exclusive access prevents a live slice from aliasing a native update.
-        check_status(unsafe {
+        UdmfError::check_status(unsafe {
             OH_UdmfRecord_AddArrayBuffer(self.raw.as_ptr(), id.as_ptr(), buffer.raw.as_ptr())
         })
     }
@@ -108,7 +110,9 @@ impl UdmfRecord {
     pub fn hyperlink(&self) -> Result<UdsHyperlink, UdmfError> {
         let link = UdsHyperlink::new()?;
         // SAFETY: both handles stay live throughout the synchronous call.
-        check_status(unsafe { OH_UdmfRecord_GetHyperlink(self.raw.as_ptr(), link.raw.as_ptr()) })?;
+        UdmfError::check_status(unsafe {
+            OH_UdmfRecord_GetHyperlink(self.raw.as_ptr(), link.raw.as_ptr())
+        })?;
         Ok(link)
     }
 
@@ -118,7 +122,7 @@ impl UdmfRecord {
         let id = CString::new(type_id).map_err(|e| UdmfError::CommonError(e.to_string()))?;
         let buffer = UdsArrayBuffer::new()?;
         // SAFETY: the SDK copies into the fresh buffer while the record and type ID are live.
-        check_status(unsafe {
+        UdmfError::check_status(unsafe {
             OH_UdmfRecord_GetArrayBuffer(self.raw.as_ptr(), id.as_ptr(), buffer.raw.as_ptr())
         })?;
         Ok(buffer)
@@ -143,7 +147,7 @@ impl UdmfRecord {
     #[cfg(feature = "api-13")]
     pub fn add_file_uri(&self, uri: &crate::UdsFileUri) -> Result<(), UdmfError> {
         let status = unsafe { OH_UdmfRecord_AddFileUri(self.raw.as_ptr(), uri.raw.as_ptr()) };
-        check_status(status)
+        UdmfError::check_status(status)
     }
 
     /// Reads this record's file-URI UDS into an independently owned object (API 13).
@@ -151,7 +155,9 @@ impl UdmfRecord {
     pub fn file_uri(&self) -> Result<crate::UdsFileUri, UdmfError> {
         let uri = crate::UdsFileUri::new()?;
         // SAFETY: both native instances are live throughout this synchronous copy.
-        check_status(unsafe { OH_UdmfRecord_GetFileUri(self.raw.as_ptr(), uri.raw.as_ptr()) })?;
+        UdmfError::check_status(unsafe {
+            OH_UdmfRecord_GetFileUri(self.raw.as_ptr(), uri.raw.as_ptr())
+        })?;
         Ok(uri)
     }
 
@@ -160,7 +166,7 @@ impl UdmfRecord {
     pub fn pixel_map(&self) -> Result<crate::UdsPixelMap, UdmfError> {
         let pixel_map = crate::UdsPixelMap::try_new()?;
         // SAFETY: both native instances are live throughout this synchronous copy.
-        check_status(unsafe {
+        UdmfError::check_status(unsafe {
             OH_UdmfRecord_GetPixelMap(self.raw.as_ptr(), pixel_map.raw.as_ptr())
         })?;
         Ok(pixel_map)
@@ -245,7 +251,9 @@ impl UdmfRecordRef<'_> {
     pub fn hyperlink(&self) -> Result<UdsHyperlink, UdmfError> {
         let link = UdsHyperlink::new()?;
         // SAFETY: both handles stay live throughout the synchronous call.
-        check_status(unsafe { OH_UdmfRecord_GetHyperlink(self.raw.as_ptr(), link.raw.as_ptr()) })?;
+        UdmfError::check_status(unsafe {
+            OH_UdmfRecord_GetHyperlink(self.raw.as_ptr(), link.raw.as_ptr())
+        })?;
         Ok(link)
     }
 
@@ -255,7 +263,7 @@ impl UdmfRecordRef<'_> {
         let id = CString::new(type_id).map_err(|e| UdmfError::CommonError(e.to_string()))?;
         let buffer = UdsArrayBuffer::new()?;
         // SAFETY: the SDK copies into the fresh buffer while the record and type ID are live.
-        check_status(unsafe {
+        UdmfError::check_status(unsafe {
             OH_UdmfRecord_GetArrayBuffer(self.raw.as_ptr(), id.as_ptr(), buffer.raw.as_ptr())
         })?;
         Ok(buffer)
@@ -272,7 +280,9 @@ impl UdmfRecordRef<'_> {
     pub fn file_uri(&self) -> Result<crate::UdsFileUri, UdmfError> {
         let uri = crate::UdsFileUri::new()?;
         // SAFETY: both native instances are live throughout this synchronous copy.
-        check_status(unsafe { OH_UdmfRecord_GetFileUri(self.raw.as_ptr(), uri.raw.as_ptr()) })?;
+        UdmfError::check_status(unsafe {
+            OH_UdmfRecord_GetFileUri(self.raw.as_ptr(), uri.raw.as_ptr())
+        })?;
         Ok(uri)
     }
 
@@ -283,7 +293,7 @@ impl UdmfRecordRef<'_> {
     pub fn pixel_map(&self) -> Result<crate::UdsPixelMap, UdmfError> {
         let pixel_map = crate::UdsPixelMap::try_new()?;
         // SAFETY: both native instances are live throughout this synchronous copy.
-        check_status(unsafe {
+        UdmfError::check_status(unsafe {
             OH_UdmfRecord_GetPixelMap(self.raw.as_ptr(), pixel_map.raw.as_ptr())
         })?;
         Ok(pixel_map)
@@ -295,7 +305,7 @@ fn read_general_entry(record: NonNull<OH_UdmfRecord>, id: &str) -> Result<Vec<u8
     let mut bytes = std::ptr::null_mut();
     let mut count = 0;
     // SAFETY: the record and identifier are live and both out-pointers are writable.
-    check_status(unsafe {
+    UdmfError::check_status(unsafe {
         OH_UdmfRecord_GetGeneralEntry(record.as_ptr(), id.as_ptr(), &mut bytes, &mut count)
     })?;
     let len = count as usize;
@@ -321,7 +331,9 @@ fn read_plain_text(record: NonNull<OH_UdmfRecord>) -> Result<UdsPlainText, UdmfE
     let text = UdsPlainText::new();
     // SAFETY: both the live record and the independently owned output UDS
     // instance remain valid throughout this synchronous conversion.
-    check_status(unsafe { OH_UdmfRecord_GetPlainText(record.as_ptr(), text.raw.as_ptr()) })?;
+    UdmfError::check_status(unsafe {
+        OH_UdmfRecord_GetPlainText(record.as_ptr(), text.raw.as_ptr())
+    })?;
     Ok(text)
 }
 
@@ -329,7 +341,7 @@ fn read_html(record: NonNull<OH_UdmfRecord>) -> Result<UdsHtml, UdmfError> {
     let html = UdsHtml::new();
     // SAFETY: both native instances are live. On failure, the temporary output
     // is dropped normally; on success, the returned UDS owns its native instance.
-    check_status(unsafe { OH_UdmfRecord_GetHtml(record.as_ptr(), html.raw.as_ptr()) })?;
+    UdmfError::check_status(unsafe { OH_UdmfRecord_GetHtml(record.as_ptr(), html.raw.as_ptr()) })?;
     Ok(html)
 }
 

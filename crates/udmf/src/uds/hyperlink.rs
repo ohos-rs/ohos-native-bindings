@@ -12,7 +12,7 @@ use ohos_udmf_sys::{
     OH_UdsHyperlink_SetUrl,
 };
 
-use crate::{error::check_status, UdmfError, UdmfMeta, UdsValue};
+use crate::{UdmfError, UdmfMeta, UdsValue};
 
 /// Owns an SDK hyperlink handle. Its URL and description are copied on read.
 pub struct UdsHyperlink {
@@ -31,14 +31,14 @@ impl UdsHyperlink {
     pub fn set_url(&self, url: &str) -> Result<(), UdmfError> {
         let url = CString::new(url).map_err(|e| UdmfError::CommonError(e.to_string()))?;
         // SAFETY: the SDK copies the string during this call.
-        check_status(unsafe { OH_UdsHyperlink_SetUrl(self.raw.as_ptr(), url.as_ptr()) })
+        UdmfError::check_status(unsafe { OH_UdsHyperlink_SetUrl(self.raw.as_ptr(), url.as_ptr()) })
     }
 
     pub fn set_description(&self, description: &str) -> Result<(), UdmfError> {
         let description =
             CString::new(description).map_err(|e| UdmfError::CommonError(e.to_string()))?;
         // SAFETY: the SDK copies the string during this call.
-        check_status(unsafe {
+        UdmfError::check_status(unsafe {
             OH_UdsHyperlink_SetDescription(self.raw.as_ptr(), description.as_ptr())
         })
     }

@@ -7,7 +7,7 @@ use ohos_udmf_sys::{
     OH_UdsArrayBuffer_GetData, OH_UdsArrayBuffer_SetData,
 };
 
-use crate::{error::check_status, UdmfError};
+use crate::UdmfError;
 
 /// Owns a native UDS array buffer independent of its source record.
 pub struct UdsArrayBuffer {
@@ -31,7 +31,7 @@ impl UdsArrayBuffer {
         let buffer = Self::new()?;
         // SAFETY: SetData copies the slice into a native vector. Despite the
         // mutable C signature it neither writes to nor keeps the input pointer.
-        check_status(unsafe {
+        UdmfError::check_status(unsafe {
             OH_UdsArrayBuffer_SetData(buffer.raw.as_ptr(), bytes.as_ptr().cast_mut(), len)
         })?;
         Ok(buffer)
@@ -42,7 +42,9 @@ impl UdsArrayBuffer {
         let mut data = std::ptr::null_mut();
         let mut len = 0;
         // SAFETY: both outputs are writable and the native handle is live.
-        check_status(unsafe { OH_UdsArrayBuffer_GetData(self.raw.as_ptr(), &mut data, &mut len) })?;
+        UdmfError::check_status(unsafe {
+            OH_UdsArrayBuffer_GetData(self.raw.as_ptr(), &mut data, &mut len)
+        })?;
         if len == 0 {
             return Ok(&[]);
         }

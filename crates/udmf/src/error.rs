@@ -38,10 +38,12 @@ impl std::fmt::Display for UdmfError {
 
 impl std::error::Error for UdmfError {}
 
-pub(crate) fn check_status(status: i32) -> Result<(), UdmfError> {
-    if status == 0 {
-        Ok(())
-    } else {
-        Err(UdmfError::InternalError(status))
+impl UdmfError {
+    pub(crate) fn check_status(status: i32) -> Result<(), Self> {
+        if status == 0 {
+            Ok(())
+        } else {
+            Err(Self::InternalError(status))
+        }
     }
 }
