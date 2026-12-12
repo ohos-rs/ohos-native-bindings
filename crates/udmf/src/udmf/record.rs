@@ -106,13 +106,22 @@ impl UdmfRecord {
 
     /// Returns an owned hyperlink handle that outlives this record (API 12).
     pub fn hyperlink(&self) -> Result<UdsHyperlink, UdmfError> {
-        read_hyperlink(self.raw)
+        let link = UdsHyperlink::new()?;
+        // SAFETY: both handles stay live throughout the synchronous call.
+        check_status(unsafe { OH_UdmfRecord_GetHyperlink(self.raw.as_ptr(), link.raw.as_ptr()) })?;
+        Ok(link)
     }
 
     /// Copies a typed binary entry into an independent native buffer (API 13).
     #[cfg(feature = "api-13")]
     pub fn array_buffer(&self, type_id: &str) -> Result<UdsArrayBuffer, UdmfError> {
-        read_array_buffer(self.raw, type_id)
+        let id = CString::new(type_id).map_err(|e| UdmfError::CommonError(e.to_string()))?;
+        let buffer = UdsArrayBuffer::new()?;
+        // SAFETY: the SDK copies into the fresh buffer while the record and type ID are live.
+        check_status(unsafe {
+            OH_UdmfRecord_GetArrayBuffer(self.raw.as_ptr(), id.as_ptr(), buffer.raw.as_ptr())
+        })?;
+        Ok(buffer)
     }
 
     pub fn new() -> Self {
@@ -234,13 +243,22 @@ impl UdmfRecordRef<'_> {
 
     /// Returns an owned hyperlink handle that outlives this record (API 12).
     pub fn hyperlink(&self) -> Result<UdsHyperlink, UdmfError> {
-        read_hyperlink(self.raw)
+        let link = UdsHyperlink::new()?;
+        // SAFETY: both handles stay live throughout the synchronous call.
+        check_status(unsafe { OH_UdmfRecord_GetHyperlink(self.raw.as_ptr(), link.raw.as_ptr()) })?;
+        Ok(link)
     }
 
     /// Copies a typed binary entry into an independent native buffer (API 13).
     #[cfg(feature = "api-13")]
     pub fn array_buffer(&self, type_id: &str) -> Result<UdsArrayBuffer, UdmfError> {
-        read_array_buffer(self.raw, type_id)
+        let id = CString::new(type_id).map_err(|e| UdmfError::CommonError(e.to_string()))?;
+        let buffer = UdsArrayBuffer::new()?;
+        // SAFETY: the SDK copies into the fresh buffer while the record and type ID are live.
+        check_status(unsafe {
+            OH_UdmfRecord_GetArrayBuffer(self.raw.as_ptr(), id.as_ptr(), buffer.raw.as_ptr())
+        })?;
+        Ok(buffer)
     }
 
     pub(crate) unsafe fn from_raw(raw: *mut OH_UdmfRecord) -> Self {
@@ -313,27 +331,6 @@ fn read_html(record: NonNull<OH_UdmfRecord>) -> Result<UdsHtml, UdmfError> {
     // is dropped normally; on success, the returned UDS owns its native instance.
     check_status(unsafe { OH_UdmfRecord_GetHtml(record.as_ptr(), html.raw.as_ptr()) })?;
     Ok(html)
-}
-
-fn read_hyperlink(record: NonNull<OH_UdmfRecord>) -> Result<UdsHyperlink, UdmfError> {
-    let link = UdsHyperlink::new()?;
-    // SAFETY: the record stays live and the output owns its SDK handle.
-    check_status(unsafe { OH_UdmfRecord_GetHyperlink(record.as_ptr(), link.raw.as_ptr()) })?;
-    Ok(link)
-}
-
-#[cfg(feature = "api-13")]
-fn read_array_buffer(
-    record: NonNull<OH_UdmfRecord>,
-    type_id: &str,
-) -> Result<UdsArrayBuffer, UdmfError> {
-    let id = CString::new(type_id).map_err(|e| UdmfError::CommonError(e.to_string()))?;
-    let buffer = UdsArrayBuffer::new()?;
-    // SAFETY: GetArrayBuffer copies into the fresh output while the record is live.
-    check_status(unsafe {
-        OH_UdmfRecord_GetArrayBuffer(record.as_ptr(), id.as_ptr(), buffer.raw.as_ptr())
-    })?;
-    Ok(buffer)
 }
 
 fn read_record_types(record: NonNull<OH_UdmfRecord>) -> Result<Vec<String>, UdmfError> {
