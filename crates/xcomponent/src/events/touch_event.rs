@@ -1,9 +1,13 @@
 use ohos_xcomponent_sys::{OH_NativeXComponent_TouchEvent, OH_NativeXComponent_TouchPoint};
 
-use crate::{TouchEvent, TouchPointTool};
+use crate::{EventSource, TouchEvent, TouchPointTool};
 
 #[derive(Debug, Clone)]
 pub struct TouchEventData {
+    /// Native input source of the triggering contact, captured during dispatch.
+    /// Defaults to [`EventSource::Unknown`] if the query fails or the event
+    /// was converted from a raw touch struct without a live component.
+    pub source: EventSource,
     pub id: i32,
     pub screen_x: f32,
     pub screen_y: f32,
@@ -21,6 +25,7 @@ pub struct TouchEventData {
 impl Default for TouchEventData {
     fn default() -> Self {
         Self {
+            source: EventSource::Unknown,
             id: 0,
             screen_x: 0.0,
             screen_y: 0.0,
@@ -76,8 +81,9 @@ impl From<TouchEventData> for OH_NativeXComponent_TouchEvent {
 
 impl From<OH_NativeXComponent_TouchEvent> for TouchEventData {
     fn from(value: OH_NativeXComponent_TouchEvent) -> Self {
-        let mut touch_points = Vec::with_capacity(value.numPoints as usize);
-        for point in value.touchPoints.iter().take(value.numPoints as usize) {
+        let count = value.touchPoints.len().min(value.numPoints as usize);
+        let mut touch_points = Vec::with_capacity(count);
+        for point in &value.touchPoints[..count] {
             touch_points.push(TouchPointData {
                 id: point.id,
                 screen_x: point.screenX,
@@ -96,6 +102,7 @@ impl From<OH_NativeXComponent_TouchEvent> for TouchEventData {
         }
 
         Self {
+            source: EventSource::Unknown,
             id: value.id,
             screen_x: value.screenX,
             screen_y: value.screenY,
@@ -107,7 +114,7 @@ impl From<OH_NativeXComponent_TouchEvent> for TouchEventData {
             device_id: value.deviceId,
             timestamp: value.timeStamp,
             touch_points,
-            num_points: value.numPoints,
+            num_points: count as u32,
         }
     }
 }
@@ -164,5 +171,35 @@ impl From<TouchPointData> for OH_NativeXComponent_TouchPoint {
             timeStamp: value.timestamp,
             isPressed: value.is_pressed,
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn raw_touch_does_not_guess_source_from_contact_id() {
+        let event = TouchEventData {
+            source: EventSource::Mouse,
+            id: 1001,
+            num_points: 1,
+            ..Default::default()
+        };
+        let raw = OH_NativeXComponent_TouchEvent::from(event);
+        let snapshot = TouchEventData::from(raw);
+        assert_eq!(snapshot.id, 1001);
+        assert_eq!(snapshot.source, EventSource::Unknown);
+        assert_eq!(snapshot.touch_points.len(), 1);
+    }
+
+    #[test]
+    fn raw_contact_count_is_bounded_by_native_storage() {
+        let mut raw = OH_NativeXComponent_TouchEvent::from(TouchEventData::default());
+        raw.numPoints = u32::MAX;
+        let capacity = raw.touchPoints.len();
+        let snapshot = TouchEventData::from(raw);
+        assert_eq!(snapshot.num_points as usize, capacity);
+        assert_eq!(snapshot.touch_points.len(), capacity);
     }
 }
