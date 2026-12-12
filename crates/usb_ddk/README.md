@@ -1,33 +1,24 @@
 # ohos-usb-ddk-binding
 
-Safe Rust bindings for the OpenHarmony **USB DDK** (`libusb_ndk.z.so`).
+OpenHarmony USB DDK bindings for drivers with `ohos.permission.ACCESS_DDK_USB`. The default API 12 baseline supports initialization, configuration descriptors and interface claims. Enable `api-18` for enumeration or `api-26.0.0` for control transfers (SDK and runtime 26.0.0+). The existing `api-26` enables the same APIs.
 
-Wraps `usb/usb_ddk_api.h` and `usb/usb_ddk_types.h` with RAII configuration-descriptor and interface handles, checked status codes, and `Result`-based error handling. The raw FFI bindings remain accessible via `ohos_usb_ddk_binding::sys`.
+## Read a device descriptor
 
-## Install
+The driver framework supplies the device ID. This example requests an 18-byte standard device descriptor.
 
 ```shell
-cargo add ohos-usb-ddk-binding --features api-18
+cargo add ohos-usb-ddk-binding --features api-26.0.0
 ```
 
-> **Note**: lifecycle, descriptor, and interface APIs exist since API 10 and are available on the default API 12 baseline. Device enumeration (`get_devices`) requires `api-18`, and control transfers (`control_transfer`) require `api-26`. Access requires the `ohos.permission.ACCESS_DDK_USB` permission.
-
-## Usage
-
 ```rust,no_run
-fn probe(device_id: u64) -> ohos_usb_ddk_binding::Result<()> {
-    use ohos_usb_ddk_binding::{ConfigDescriptor, ControlRequest, InterfaceHandle};
+use ohos_usb_ddk_binding::{ControlRequest, Result, UsbDdk};
 
-    ohos_usb_ddk_binding::init()?;
+fn probe(device_id: u64) -> Result<()> {
+    let ddk = UsbDdk::init()?;
+    let config = ddk.config_descriptor(device_id, 1)?;
+    println!("{:?}", config.info());
 
-    let mut ids = [0u64; 128];
-    let count = ohos_usb_ddk_binding::get_devices(&mut ids)?;
-    println!("{count} USB device(s)");
-
-    let config = ConfigDescriptor::get(device_id, 1)?;
-    println!("{:#?}", config.info());
-
-    let interface = InterfaceHandle::claim(device_id, 0)?;
+    let interface = ddk.claim_interface(device_id, 0)?;
     let setup = ControlRequest {
         request_type: 0x80,
         request: 0x06,
@@ -35,28 +26,20 @@ fn probe(device_id: u64) -> ohos_usb_ddk_binding::Result<()> {
         index: 0,
         length: 18,
     };
-    let mut descriptor = [0u8; 18];
-    ohos_usb_ddk_binding::control_transfer(device_id, &setup, &mut descriptor, 1000)?;
-    interface.release()?;
-
-    ohos_usb_ddk_binding::release();
-    Ok(())
+    let mut data = [0; 18];
+    let n = ddk.control_transfer(device_id, &setup, &mut data, 1000)?;
+    println!("{:02x?}", &data[..n]);
+    interface.release()
 }
 ```
 
-## Coverage
+## Ownership and limits
 
-| Rust API | Native API | Min feature |
-| --- | --- | --- |
-| `init` / `release` | `OH_Usb_Init` / `OH_Usb_Release` | default |
-| `ConfigDescriptor::get` | `OH_Usb_GetConfigDescriptor` | default |
-| `ConfigDescriptor::drop` | `OH_Usb_FreeConfigDescriptor` | default |
-| `InterfaceHandle::claim` / `release` | `OH_Usb_ClaimInterface` / `OH_Usb_ReleaseInterface` | default |
-| `get_devices` | `OH_Usb_GetDevices` | `api-18` |
-| `control_transfer` | `OH_Usb_ControlTransfer` | `api-26` |
+- Keep one `UsbDdk` session on its creating thread. Descriptors and interface claims borrow it. Drop frees each resource, including on early return. Use `InterfaceHandle::release` to observe release errors.
+- Control transfers accept up to 1024 bytes. The DDK can return positive errors. If 201 or 401 could also be a byte count, the binding returns `UsbDdkError::AmbiguousTransfer`. Check device state before retrying a write.
+- `UsbDdk::get_devices` is unsafe. The native enumerator writes all matching IDs without taking a capacity. Call it only when you can guarantee enough storage throughout enumeration, including hotplug. The suggested 128 entries are not a guaranteed maximum.
 
-- **Status handling**: wrappers compare against `USB_DDK_SUCCESS` and return `UsbDdkError::Native(code)` otherwise. `control_transfer` returns the transferred byte count when the native return value is non-negative.
-- **Ownership**: `ConfigDescriptor` frees itself on drop; `InterfaceHandle` releases itself on drop and can also be released explicitly.
+Avoid raw lifecycle calls while a session is active. They bypass the ownership checks.
 
 ## License
 

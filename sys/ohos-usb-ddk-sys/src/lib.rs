@@ -7,7 +7,7 @@
 // bindgen's bitfield accessors transmute/cast between identical types.
 #![allow(clippy::useless_transmute)]
 #![allow(clippy::unnecessary_cast)]
-
+#[cfg(target_env = "ohos")]
 #[link(name = "usb_ndk.z")]
 unsafe extern "C" {}
 
@@ -262,7 +262,7 @@ pub struct Usb_DeviceArray {
     pub num: u32,
 }
 #[doc = " @brief The list of non-root hubs, which is used to store the non-root hub IDs and quantity obtained using\n {@link OH_Usb_GetNonRootHubs}.\n\n @since 26.0.0"]
-#[cfg(feature = "api-26")]
+#[cfg(feature = "api-26.0.0")]
 #[repr(C)]
 #[derive(Debug, Copy, Clone)]
 pub struct Usb_NonRootHubArray {
@@ -373,7 +373,7 @@ extern "C" {
 }
 extern "C" {
     #[doc = " @brief Performs a USB control transfer. This API works in a synchronous manner.\n\n @permission ohos.permission.ACCESS_DDK_USB\n @param deviceID An ID for the device to communicate with\n @param setupPacket Configuration parameters for the setup packet in control transfer requests\n @param data A suitably-sized data buffer for either input or output based on the direction bits\n     within bmRequestType.\n @param timeout Timeout (in milliseconds) that this function should wait before giving up due to no response being\n     received. For an unlimited timeout, use value 0.\n @return on success, the number of bytes actually transferred.\n     {@link USB_DDK_NO_PERM} Permission authentication failed.\n     {@link USB_DDK_INVALID_OPERATION} DDK Service not initialized. Please invoke {@link OH_Usb_Init} to complete the\n     initialization process first.\n     {@link USB_DDK_INVALID_PARAMETER} The setupPacket or data parameters are invalid.\n     {@link USB_DDK_TIMEOUT} The control transfer timed out.\n     {@link USB_DDK_IO_FAILED} Control transfer request I/O exception.\n @since 26.0.0"]
-    #[cfg(feature = "api-26")]
+    #[cfg(feature = "api-26.0.0")]
     pub fn OH_Usb_ControlTransfer(
         deviceID: u64,
         setupPacket: *const UsbControlRequestSetup,
@@ -383,6 +383,6 @@ extern "C" {
 }
 extern "C" {
     #[doc = " @brief Queries and returns the list of non-root hubs. Ensure that the pointer parameters passed in are valid. To\n avoid excessive memory usage, the size of the requested non-root hub ID array is recommended not to exceed 128.\n After using the struct, release the memory of its members; otherwise, resource leaks may occur.\n\n @permission ohos.permission.ACCESS_DDK_USB\n @param nonRootHub Returns the list of queried non-root hubs.\n @return {@link USB_DDK_SUCCESS} Query operation successful.\n     {@link USB_DDK_NO_PERM} Permission authentication failed.\n     {@link USB_DDK_INVALID_OPERATION} DDK Service not initialized. Please invoke {@link OH_Usb_Init} to complete the\n     initialization process first.\n     {@link USB_DDK_INVALID_PARAMETER} The parameter nonRootHub is null.\n @since 26.0.0"]
-    #[cfg(feature = "api-26")]
+    #[cfg(feature = "api-26.0.0")]
     pub fn OH_Usb_GetNonRootHubs(nonRootHub: *mut Usb_NonRootHubArray) -> i32;
 }

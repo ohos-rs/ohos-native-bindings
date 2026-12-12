@@ -1,231 +1,163 @@
-//! Safe Rust bindings for OpenHarmony **USB DDK** (`libusb_ndk.z.so`).
-//!
-//! Wraps DDK lifecycle (`init` / `release`), device enumeration
-//! (`get_devices`, `api-18`), configuration descriptors (`ConfigDescriptor`),
-//! interface claiming (`InterfaceHandle`), and USB control transfers
-//! (`control_transfer`, `api-26`). The DDK requires the
-//! `ohos.permission.ACCESS_DDK_USB` permission.
-//!
-//! Raw FFI declarations remain accessible via [`sys`].
+#![cfg_attr(feature = "api-26.0.0", doc = include_str!("../README.md"))]
+#![cfg_attr(
+    not(feature = "api-26.0.0"),
+    doc = "USB DDK bindings for OpenHarmony. Enumeration requires API 18 and control transfers require 26.0.0."
+)]
+
+use std::marker::PhantomData;
+use std::ptr::NonNull;
+use std::sync::atomic::{AtomicBool, Ordering};
 
 pub use ohos_usb_ddk_sys as sys;
 
+#[cfg(feature = "api-26.0.0")]
+mod control;
+mod descriptor;
 mod error;
-
+#[cfg(feature = "api-26.0.0")]
+pub use control::ControlRequest;
+pub use descriptor::{ConfigDescriptor, ConfigInfo};
 pub use error::{Result, UsbDdkError};
 
-/// Initializes the USB DDK.
-pub fn init() -> Result<()> {
-    // SAFETY: `OH_Usb_Init` takes no arguments.
-    let code = unsafe { sys::OH_Usb_Init() };
-    if code != sys::UsbDdkErrCode_USB_DDK_SUCCESS {
-        return Err(UsbDdkError::Native(code));
-    }
-    Ok(())
+static ACTIVE: AtomicBool = AtomicBool::new(false);
+
+/// Exclusive, thread-confined owner of the process-wide USB DDK. Dropping the
+/// owner releases the DDK after its descriptors and interfaces have gone away.
+#[derive(Debug)]
+pub struct UsbDdk {
+    _thread: PhantomData<*mut ()>,
 }
 
-/// Releases the USB DDK.
-pub fn release() {
-    // SAFETY: `OH_Usb_Release` takes no arguments.
-    unsafe { sys::OH_Usb_Release() };
-}
-
-/// Enumerates connected USB device IDs into `buffer`.
-///
-/// Returns the number of IDs written. A buffer of up to 128 entries is
-/// recommended by the native API.
-#[cfg(feature = "api-18")]
-pub fn get_devices(buffer: &mut [u64]) -> Result<usize> {
-    if buffer.is_empty() {
-        return Err(UsbDdkError::InvalidArgument(
-            "device id buffer must be non-empty",
-        ));
-    }
-    let mut array = sys::Usb_DeviceArray {
-        deviceIds: buffer.as_mut_ptr(),
-        num: buffer.len() as u32,
-    };
-    // SAFETY: `array` describes the writable `buffer`.
-    let code = unsafe { sys::OH_Usb_GetDevices(&mut array) };
-    if code != sys::UsbDdkErrCode_USB_DDK_SUCCESS {
-        return Err(UsbDdkError::Native(code));
-    }
-    Ok((array.num as usize).min(buffer.len()))
-}
-
-/// Standard configuration descriptor summary (`UsbConfigDescriptor`).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub struct ConfigInfo {
-    /// Descriptor size, in bytes.
-    pub length: u8,
-    /// Descriptor type.
-    pub descriptor_type: u8,
-    /// Total length of the full descriptor tree, in bytes.
-    pub total_length: u16,
-    /// Number of interfaces supported by the configuration.
-    pub num_interfaces: u8,
-    /// Value used to select the configuration.
-    pub configuration_value: u8,
-    /// Index of the configuration string descriptor.
-    pub configuration_index: u8,
-    /// Configuration attributes.
-    pub attributes: u8,
-    /// Maximum bus power, in 2 mA units.
-    pub max_power: u8,
-}
-
-/// Owned configuration descriptor (`UsbDdkConfigDescriptor`).
-///
-/// Released automatically with `OH_Usb_FreeConfigDescriptor`.
-pub struct ConfigDescriptor {
-    raw: *mut sys::UsbDdkConfigDescriptor,
-}
-
-impl ConfigDescriptor {
-    /// Obtains the configuration descriptor for `config_index` on `device_id`.
-    pub fn get(device_id: u64, config_index: u8) -> Result<Self> {
-        let mut raw = std::ptr::null_mut();
-        // SAFETY: `raw` is a valid out-pointer for the descriptor handle.
-        let code = unsafe { sys::OH_Usb_GetConfigDescriptor(device_id, config_index, &mut raw) };
-        if code != sys::UsbDdkErrCode_USB_DDK_SUCCESS {
-            return Err(UsbDdkError::Native(code));
+impl UsbDdk {
+    /// Initializes the DDK. A second live session is rejected.
+    pub fn init() -> Result<Self> {
+        if ACTIVE.swap(true, Ordering::AcqRel) {
+            return Err(UsbDdkError::AlreadyInitialized);
         }
-        Ok(Self { raw })
-    }
-
-    /// Returns the standard configuration descriptor fields.
-    pub fn info(&self) -> ConfigInfo {
-        // SAFETY: `self.raw` is a live descriptor owned by this value.
-        let desc = unsafe { (*self.raw).configDescriptor };
-        ConfigInfo {
-            length: desc.bLength,
-            descriptor_type: desc.bDescriptorType,
-            total_length: desc.wTotalLength,
-            num_interfaces: desc.bNumInterfaces,
-            configuration_value: desc.bConfigurationValue,
-            configuration_index: desc.iConfiguration,
-            attributes: desc.bmAttributes,
-            max_power: desc.bMaxPower,
-        }
-    }
-
-    /// Returns the raw descriptor pointer for use with [`sys`].
-    pub const fn as_raw(&self) -> *const sys::UsbDdkConfigDescriptor {
-        self.raw
-    }
-}
-
-impl Drop for ConfigDescriptor {
-    fn drop(&mut self) {
-        if !self.raw.is_null() {
-            // SAFETY: the descriptor was returned by the DDK and is not freed yet.
-            unsafe {
-                sys::OH_Usb_FreeConfigDescriptor(self.raw);
-            }
-        }
-    }
-}
-
-/// Claimed USB interface handle (`OH_Usb_ClaimInterface`).
-pub struct InterfaceHandle {
-    handle: u64,
-    released: bool,
-}
-
-impl InterfaceHandle {
-    /// Claims the interface at `interface_index` on `device_id`.
-    pub fn claim(device_id: u64, interface_index: u8) -> Result<Self> {
-        let mut handle = 0;
-        // SAFETY: `handle` is a valid out-pointer for the interface handle.
-        let code = unsafe { sys::OH_Usb_ClaimInterface(device_id, interface_index, &mut handle) };
-        if code != sys::UsbDdkErrCode_USB_DDK_SUCCESS {
-            return Err(UsbDdkError::Native(code));
+        // SAFETY: only the exclusive session may initialize or release the global DDK.
+        if let Err(error) = UsbDdkError::check(unsafe { sys::OH_Usb_Init() }) {
+            ACTIVE.store(false, Ordering::Release);
+            return Err(error);
         }
         Ok(Self {
-            handle,
-            released: false,
+            _thread: PhantomData,
         })
     }
 
-    /// Returns the raw interface handle.
+    /// Enumerates devices matching the driver's vendor filters, returning the count written.
+    ///
+    /// # Safety
+    /// The caller must guarantee that the number of matching devices cannot
+    /// exceed `buffer.len()` during this call, including hotplug. The DDK treats
+    /// `num` as output only. The SDK's recommended 128 entries are not a bound.
+    /// Prefer a device ID supplied by the driver framework when no bound is known.
+    ///
+    /// ```compile_fail,E0133
+    /// use ohos_usb_ddk_binding::UsbDdk;
+    /// let ddk = UsbDdk::init().unwrap();
+    /// ddk.get_devices(&mut [0; 1]).unwrap();
+    /// ```
+    #[cfg(feature = "api-18")]
+    pub unsafe fn get_devices(&self, buffer: &mut [u64]) -> Result<usize> {
+        if buffer.is_empty() {
+            return Err(UsbDdkError::InvalidArgument(
+                "device ID buffer must be non-empty",
+            ));
+        }
+        let mut array = sys::Usb_DeviceArray {
+            deviceIds: buffer.as_mut_ptr(),
+            num: u32::try_from(buffer.len())
+                .map_err(|_| UsbDdkError::InvalidArgument("device count exceeds u32"))?,
+        };
+        // SAFETY: the caller guarantees storage for every returned ID.
+        UsbDdkError::check(unsafe { sys::OH_Usb_GetDevices(&mut array) })?;
+        if array.num as usize > buffer.len() {
+            return Err(UsbDdkError::InvalidOutput("invalid device count"));
+        }
+        Ok(array.num as usize)
+    }
+
+    /// Gets a configuration by its bConfigurationValue.
+    pub fn config_descriptor(
+        &self,
+        device_id: u64,
+        config_index: u8,
+    ) -> Result<ConfigDescriptor<'_>> {
+        let mut raw = std::ptr::null_mut();
+        // SAFETY: the out-pointer is writable and the DDK is initialized.
+        UsbDdkError::check(unsafe {
+            sys::OH_Usb_GetConfigDescriptor(device_id, config_index, &mut raw)
+        })?;
+        Ok(ConfigDescriptor {
+            raw: NonNull::new(raw)
+                .ok_or(UsbDdkError::InvalidOutput("null configuration descriptor"))?,
+            _ddk: self,
+        })
+    }
+
+    /// Claims an interface until the returned guard is released.
+    ///
+    /// ```compile_fail,E0505
+    /// use ohos_usb_ddk_binding::UsbDdk;
+    /// let ddk = UsbDdk::init().unwrap();
+    /// let interface = ddk.claim_interface(1, 0).unwrap();
+    /// drop(ddk);
+    /// interface.release().unwrap();
+    /// ```
+    pub fn claim_interface(
+        &self,
+        device_id: u64,
+        interface_index: u8,
+    ) -> Result<InterfaceHandle<'_>> {
+        let mut handle = 0;
+        // SAFETY: the out-pointer is writable and the DDK is initialized.
+        UsbDdkError::check(unsafe {
+            sys::OH_Usb_ClaimInterface(device_id, interface_index, &mut handle)
+        })?;
+        Ok(InterfaceHandle {
+            handle,
+            _ddk: self,
+            released: false,
+        })
+    }
+}
+
+impl Drop for UsbDdk {
+    fn drop(&mut self) {
+        // SAFETY: this session is the exclusive owner, and no child can still be used.
+        unsafe { sys::OH_Usb_Release() };
+        ACTIVE.store(false, Ordering::Release);
+    }
+}
+
+/// A claimed interface. Drop releases it, or call [`Self::release`] to check the result.
+pub struct InterfaceHandle<'a> {
+    handle: u64,
+    _ddk: &'a UsbDdk,
+    released: bool,
+}
+
+impl InterfaceHandle<'_> {
     pub const fn value(&self) -> u64 {
         self.handle
     }
 
-    /// Releases the claimed interface.
     pub fn release(mut self) -> Result<()> {
+        self.release_once()
+    }
+
+    fn release_once(&mut self) -> Result<()> {
         self.released = true;
-        // SAFETY: the handle was returned by `OH_Usb_ClaimInterface`.
-        let code = unsafe { sys::OH_Usb_ReleaseInterface(self.handle) };
-        if code != sys::UsbDdkErrCode_USB_DDK_SUCCESS {
-            return Err(UsbDdkError::Native(code));
-        }
-        Ok(())
+        // SAFETY: the live parent session owns this unreleased claim.
+        UsbDdkError::check(unsafe { sys::OH_Usb_ReleaseInterface(self.handle) })
     }
 }
 
-impl Drop for InterfaceHandle {
+impl Drop for InterfaceHandle<'_> {
     fn drop(&mut self) {
         if !self.released {
-            // SAFETY: the handle was claimed and is not released yet.
-            unsafe {
-                sys::OH_Usb_ReleaseInterface(self.handle);
-            }
+            let _ = self.release_once();
         }
-    }
-}
-
-/// Setup packet for a USB control transfer (`UsbControlRequestSetup`).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub struct ControlRequest {
-    /// Request type, including direction, type, and recipient.
-    pub request_type: u8,
-    /// Specific request.
-    pub request: u8,
-    /// `wValue`, whose meaning depends on the request.
-    pub value: u16,
-    /// `wIndex`, usually an index or offset.
-    pub index: u16,
-    /// `wLength`, the number of bytes to transfer.
-    pub length: u16,
-}
-
-/// Performs a synchronous USB control transfer.
-///
-/// `data` must be at least `setup.length` bytes and is used as the input or
-/// output buffer according to the direction bits in `request_type`. Returns the
-/// number of bytes actually transferred.
-#[cfg(feature = "api-26")]
-pub fn control_transfer(
-    device_id: u64,
-    setup: &ControlRequest,
-    data: &mut [u8],
-    timeout: u32,
-) -> Result<usize> {
-    if data.len() < usize::from(setup.length) {
-        return Err(UsbDdkError::InvalidArgument(
-            "data buffer is smaller than wLength",
-        ));
-    }
-    let setup = sys::UsbControlRequestSetup {
-        bmRequestType: setup.request_type,
-        bRequest: setup.request,
-        wValue: setup.value,
-        wIndex: setup.index,
-        wLength: setup.length,
-    };
-    let data_ptr = if data.is_empty() {
-        std::ptr::null_mut()
-    } else {
-        data.as_mut_ptr()
-    };
-    // SAFETY: `setup` is a valid setup packet and `data_ptr` covers `wLength`
-    // bytes (or is null for a zero-length transfer).
-    let transferred = unsafe { sys::OH_Usb_ControlTransfer(device_id, &setup, data_ptr, timeout) };
-    if transferred < 0 {
-        Err(UsbDdkError::Native(transferred))
-    } else {
-        Ok(transferred as usize)
     }
 }
 
