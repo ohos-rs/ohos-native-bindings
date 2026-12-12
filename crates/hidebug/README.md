@@ -12,6 +12,8 @@ cargo add ohos-hidebug-binding
 
 Enable the `api-N` Cargo feature matching your application's minimum OpenHarmony API level (for example `api-14` for `graphics_memory`, `api-20` for `app_native_mem_info_with_cache`, or `api-21` for `graphics_memory_summary`).
 
+The `api-26` alias enables `api-26.0.0`. Enable `api-26.0.1` only with SDK and runtime 26.0.1 or newer.
+
 ## Usage
 
 ```rust,no_run

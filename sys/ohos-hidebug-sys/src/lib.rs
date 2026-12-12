@@ -131,15 +131,15 @@ pub const HiDebug_ErrorCode_HIDEBUG_RES_PROF_STORAGE_PRESSURE_CRITICAL: HiDebug_
 #[cfg(feature = "api-24")]
 pub const HiDebug_ErrorCode_HIDEBUG_RES_PROF_FAILURE: HiDebug_ErrorCode = 11400430;
 #[doc = " @brief Invalid maximum asynchronous nesting depth.\n\n @since 26.0.1"]
-#[cfg(feature = "api-26")]
+#[cfg(feature = "api-26.0.1")]
 pub const HiDebug_ErrorCode_HIDEBUG_RES_PROF_INVALID_MAX_ASYNC_NESTING_DEPTH: HiDebug_ErrorCode =
     11400431;
 #[doc = " @brief Invalid maximum asynchronous task stack depth.\n\n @since 26.0.1"]
-#[cfg(feature = "api-26")]
+#[cfg(feature = "api-26.0.1")]
 pub const HiDebug_ErrorCode_HIDEBUG_RES_PROF_INVALID_MAX_ASYNC_TASK_STACK_DEPTH: HiDebug_ErrorCode =
     11400432;
 #[doc = " @brief Invalid stack trace mode.\n\n @since 26.0.1"]
-#[cfg(feature = "api-26")]
+#[cfg(feature = "api-26.0.1")]
 pub const HiDebug_ErrorCode_HIDEBUG_RES_PROF_INVALID_STACK_TRACE_MODE: HiDebug_ErrorCode = 11400433;
 #[doc = " @brief Defines error code\n\n @since 12"]
 pub type HiDebug_ErrorCode = u32;
@@ -408,13 +408,13 @@ pub const OH_HiDebug_ResourceType_OH_RES_TYPE_GPU: OH_HiDebug_ResourceType = 3;
 #[cfg(feature = "api-24")]
 pub const OH_HiDebug_ResourceType_OH_RES_TYPE_GLOBAL_HANDLE: OH_HiDebug_ResourceType = 4;
 #[doc = " @brief DMA memory.\n\n @since 26.0.1"]
-#[cfg(feature = "api-26")]
+#[cfg(feature = "api-26.0.1")]
 pub const OH_HiDebug_ResourceType_OH_RES_TYPE_DMA: OH_HiDebug_ResourceType = 5;
 #[doc = " @brief Anonymous Shared Memory.\n\n @since 26.0.1"]
-#[cfg(feature = "api-26")]
+#[cfg(feature = "api-26.0.1")]
 pub const OH_HiDebug_ResourceType_OH_RES_TYPE_ASHMEM: OH_HiDebug_ResourceType = 6;
 #[doc = " @brief Composite heap.\n\n @since 26.0.1"]
-#[cfg(feature = "api-26")]
+#[cfg(feature = "api-26.0.1")]
 pub const OH_HiDebug_ResourceType_OH_RES_TYPE_COMPOSITE_HEAP: OH_HiDebug_ResourceType = 7;
 #[doc = " @brief Defines an enum for the resource profiler types.\n\n @since 24"]
 #[cfg(feature = "api-24")]
@@ -434,27 +434,27 @@ pub struct OH_HiDebug_ProfilingResult {
 pub type OH_HiDebug_ProfilingCallback =
     ::std::option::Option<unsafe extern "C" fn(result: *mut OH_HiDebug_ProfilingResult)>;
 #[doc = " Default value. No processing is required.\n @since 26.0.0"]
-#[cfg(feature = "api-26")]
+#[cfg(feature = "api-26.0.0")]
 pub const OH_HiDebug_MemListenerType_OH_HIDEBUG_DO_NOTHING: OH_HiDebug_MemListenerType = 0;
 #[doc = " Performs GC operations.\n @since 26.0.0"]
-#[cfg(feature = "api-26")]
+#[cfg(feature = "api-26.0.0")]
 pub const OH_HiDebug_MemListenerType_OH_HIDEBUG_RUNNING_GC: OH_HiDebug_MemListenerType = 1;
 #[doc = " Dumps memory snapshots.\n @since 26.0.0"]
-#[cfg(feature = "api-26")]
+#[cfg(feature = "api-26.0.0")]
 pub const OH_HiDebug_MemListenerType_OH_HIDEBUG_DUMP_SNAPSHOT: OH_HiDebug_MemListenerType = 2;
 #[doc = " @brief Defines an enum for memory listener callbacks.\n @since 26.0.0"]
-#[cfg(feature = "api-26")]
+#[cfg(feature = "api-26.0.0")]
 pub type OH_HiDebug_MemListenerType = u32;
 #[doc = " @brief Keep all traces including destroyed ones.\n @since 26.0.1"]
-#[cfg(feature = "api-26")]
+#[cfg(feature = "api-26.0.1")]
 pub const OH_HiDebug_ProfilerStackTraceMode_OH_HIDEBUG_STACK_TRACE_KEEP_ALL:
     OH_HiDebug_ProfilerStackTraceMode = 0;
 #[doc = " @brief Discard destroyed traces.\n @since 26.0.1"]
-#[cfg(feature = "api-26")]
+#[cfg(feature = "api-26.0.1")]
 pub const OH_HiDebug_ProfilerStackTraceMode_OH_HIDEBUG_STACK_TRACE_DISCARD_DESTROYED:
     OH_HiDebug_ProfilerStackTraceMode = 1;
 #[doc = " @brief Defines an enum for stack trace mode.\n\n @since 26.0.1"]
-#[cfg(feature = "api-26")]
+#[cfg(feature = "api-26.0.1")]
 pub type OH_HiDebug_ProfilerStackTraceMode = u32;
 extern "C" {
     #[doc = " @brief Obtains the cpu usage of system.\n\n @return Returns the cpu usage of system\n         If the result is zero,The possible reason is that get failed.\n @since 12"]
@@ -623,7 +623,7 @@ extern "C" {
     pub fn OH_HiDebug_StopProfiler() -> HiDebug_ErrorCode;
 }
 #[doc = " @brief Callback triggered for listening. You can use FDs to write memory data in your app so that you can export the\n     data using the hidumper command.\n\n @param fd FD used to write memory data in the app.\n @param tag Callback type. You can process the related logic based on the callback type.\n @param mayReportToOEM Whether the data will be uploaded to the OEM. If the value is true, the data will be uploaded\n     to the OEM. Pay attention to data privacy and security issues.\n @param arg Callback argument. You can pass different arguments based on the value of type.\n @return Whether the operation is successful.\n @since 26.0.0"]
-#[cfg(feature = "api-26")]
+#[cfg(feature = "api-26.0.0")]
 pub type OH_HiDebug_MemDumpListener = ::std::option::Option<
     unsafe extern "C" fn(
         fd: i32,
@@ -634,7 +634,7 @@ pub type OH_HiDebug_MemDumpListener = ::std::option::Option<
 >;
 extern "C" {
     #[doc = " @brief Registers a listener triggered when the memory watermark of an app is high or the memory information is\n     manually exported by hidumper. The third-party app framework or app developer calls back the registered function\n     to dump the app's internal memory information to hidumper or upload the information to the OME vendor through\n     commercial gray release.\n OH_HiDebug_UnregisterMemDumpListener is used to unregister the listener.\n @param name Consumer type ID.\n @param listener Callback triggered for listening.\n @return Result code.\n {@link HIDEBUG_SUCCESS } Operation succeeded.\n {@link HIDEBUG_INVALID_ARGUMENT } Invalid argument.\n @since 26.0.0"]
-    #[cfg(feature = "api-26")]
+    #[cfg(feature = "api-26.0.0")]
     pub fn OH_HiDebug_RegisterMemDumpListener(
         name: *const ::std::os::raw::c_char,
         listener: OH_HiDebug_MemDumpListener,
@@ -642,32 +642,32 @@ extern "C" {
 }
 extern "C" {
     #[doc = " @brief Unregisters a memory dump listener that has been successfully registered.\n @param name Consumer type ID.\n @return Result code.\n {@link HIDEBUG_SUCCESS } Operation succeeded.\n {@link HIDEBUG_INVALID_ARGUMENT } Invalid argument.\n @since 26.0.0"]
-    #[cfg(feature = "api-26")]
+    #[cfg(feature = "api-26.0.0")]
     pub fn OH_HiDebug_UnregisterMemDumpListener(
         name: *const ::std::os::raw::c_char,
     ) -> HiDebug_ErrorCode;
 }
 extern "C" {
     #[doc = " @brief Profiler helper interfaces, acquire a AsyncContext for further using.\n      The corresponding unregister function is as follows:OH_HiDebug_ReleaseAsyncContext.\n\n @return AsyncContext.\n @since 26.0.0"]
-    #[cfg(feature = "api-26")]
+    #[cfg(feature = "api-26.0.0")]
     pub fn OH_HiDebug_AcquireAsyncContext() -> u64;
 }
 extern "C" {
     #[doc = " @brief Profiler helper interfaces, push AsyncContext to the running context.\n\n @param ctx The context acquired by {@link OH_Hidebug_AcquireAsyncContext}.\n @since 26.0.0"]
-    #[cfg(feature = "api-26")]
+    #[cfg(feature = "api-26.0.0")]
     pub fn OH_HiDebug_PushAsyncContext(ctx: u64);
 }
 extern "C" {
     #[doc = " @brief Profiler helper interfaces, pop AsyncContext from the running context.\n\n @param ctx The context acquired by {@link OH_Hidebug_AcquireAsyncContext}.\n @since 26.0.0"]
-    #[cfg(feature = "api-26")]
+    #[cfg(feature = "api-26.0.0")]
     pub fn OH_HiDebug_PopAsyncContext(ctx: u64);
 }
 extern "C" {
     #[doc = " @brief Profiler helper interfaces, release AsyncContext to system.\n\n @param ctx The context acquired by {@link OH_Hidebug_AcquireAsyncContext}.\n @since 26.0.0"]
-    #[cfg(feature = "api-26")]
+    #[cfg(feature = "api-26.0.0")]
     pub fn OH_HiDebug_ReleaseAsyncContext(ctx: u64);
 }
-#[cfg(feature = "api-26")]
+#[cfg(feature = "api-26.0.1")]
 #[repr(C)]
 #[derive(Debug, Copy, Clone)]
 pub struct OH_HiDebug_ProfilerOptions {
@@ -675,19 +675,19 @@ pub struct OH_HiDebug_ProfilerOptions {
 }
 extern "C" {
     #[doc = " @brief Create Profiler Options.\n\n @return Pointer to the OH_HiDebug_ProfilerOptions structure.\n @release hidebug/OH_HiDebug_DestroyProfilerOptions {return}\n @since 26.0.1"]
-    #[cfg(feature = "api-26")]
+    #[cfg(feature = "api-26.0.1")]
     pub fn OH_HiDebug_CreateProfilerOptions() -> *mut OH_HiDebug_ProfilerOptions;
 }
 extern "C" {
     #[doc = " @brief Destroy Profiler Options.\n\n @param opts [in] Pointer to the OH_HiDebug_ProfilerOptions structure. It must not be NULL.\n @return Result code.\n     <ul><li>{@link HIDEBUG_SUCCESS} Success.</li>\n     <li>{@link HIDEBUG_RES_PROF_INVALID_ARG} opts is a null pointer.</li></ul>\n @since 26.0.1"]
-    #[cfg(feature = "api-26")]
+    #[cfg(feature = "api-26.0.1")]
     pub fn OH_HiDebug_DestroyProfilerOptions(
         opts: *mut OH_HiDebug_ProfilerOptions,
     ) -> HiDebug_ErrorCode;
 }
 extern "C" {
     #[doc = " @brief Sets the maximum nesting depth for asynchronous invocations.\n\n @param opts [in] Pointer to the OH_HiDebug_ProfilerOptions structure. It must not be NULL.\n @param depth [in] Maximum allowed asynchronous nesting depth, ranging from 1 to 16.\n @return Result code.\n     <ul><li>{@link HIDEBUG_SUCCESS} Success.</li>\n     <li>{@link HIDEBUG_RES_PROF_INVALID_ARG} opts is a null pointer.</li>\n     <li>{@link HIDEBUG_RES_PROF_INVALID_MAX_ASYNC_NESTING_DEPTH} Invalid maximum nesting depth.</li></ul>\n @since 26.0.1"]
-    #[cfg(feature = "api-26")]
+    #[cfg(feature = "api-26.0.1")]
     pub fn OH_HiDebug_SetMaxAsyncNestingDepth(
         opts: *mut OH_HiDebug_ProfilerOptions,
         depth: u32,
@@ -695,7 +695,7 @@ extern "C" {
 }
 extern "C" {
     #[doc = " @brief Sets the maximum stack depth for each asynchronous task function.\n\n @param opts [in] Pointer to the OH_HiDebug_ProfilerOptions structure. It must not be NULL.\n @param depth [in] Maximum stack depth of asynchronous tasks, ranging from 1 to 256.\n @return Result code.\n     <ul><li>{@link HIDEBUG_SUCCESS} Success.</li>\n     <li>{@link HIDEBUG_RES_PROF_INVALID_ARG} opts is a null pointer.</li>\n     <li>{@link HIDEBUG_RES_PROF_INVALID_MAX_ASYNC_TASK_STACK_DEPTH} Invalid maximum asynchronous\n     task stack depth.</li></ul>\n @since 26.0.1"]
-    #[cfg(feature = "api-26")]
+    #[cfg(feature = "api-26.0.1")]
     pub fn OH_HiDebug_SetMaxAsyncTaskStackDepth(
         opts: *mut OH_HiDebug_ProfilerOptions,
         depth: u32,
@@ -703,7 +703,7 @@ extern "C" {
 }
 extern "C" {
     #[doc = " @brief Sets the sampling interval in bytes.\n\n @param opts [in] Pointer to the OH_HiDebug_ProfilerOptions structure. It must not be NULL.\n @param bytes [in] Sampling interval, ranging from [384, 4294967295], in bytes.\n @return Result code.\n     <ul><li>{@link HIDEBUG_SUCCESS} Success.</li>\n     <li>{@link HIDEBUG_RES_PROF_INVALID_ARG} opts is a null pointer.</li>\n     <li>{@link HIDEBUG_RES_PROF_INVALID_SAMPLE_INTERVAL} Invalid sampling interval.</li></ul>\n @since 26.0.1"]
-    #[cfg(feature = "api-26")]
+    #[cfg(feature = "api-26.0.1")]
     pub fn OH_HiDebug_SetSampleIntervalBytes(
         opts: *mut OH_HiDebug_ProfilerOptions,
         bytes: u32,
@@ -711,7 +711,7 @@ extern "C" {
 }
 extern "C" {
     #[doc = " @brief Sets the statistics interval in seconds.\n\n @param opts [in] Pointer to the OH_HiDebug_ProfilerOptions structure. It must not be NULL.\n @param seconds [in] Statistics interval, ranging from [1, 3600], in seconds.\n @return Result code.\n     <ul><li>{@link HIDEBUG_SUCCESS} Success.</li>\n     <li>{@link HIDEBUG_RES_PROF_INVALID_ARG} opts is a null pointer.</li>\n     <li>{@link HIDEBUG_RES_PROF_INVALID_STATISTICS_INTERVAL} Invalid statistics interval.</li></ul>\n @since 26.0.1"]
-    #[cfg(feature = "api-26")]
+    #[cfg(feature = "api-26.0.1")]
     pub fn OH_HiDebug_SetStatisticsIntervalSec(
         opts: *mut OH_HiDebug_ProfilerOptions,
         seconds: u32,
@@ -719,7 +719,7 @@ extern "C" {
 }
 extern "C" {
     #[doc = " @brief Sets the maximum backtrace stack depth.\n\n @param opts [in] Pointer to the OH_HiDebug_ProfilerOptions structure. It must not be NULL.\n @param depth [in] Maximum stack depth, ranging from [1, 30].\n @return Result code.\n     <ul><li>{@link HIDEBUG_SUCCESS} Success.</li>\n     <li>{@link HIDEBUG_RES_PROF_INVALID_ARG} opts is a null pointer.</li>\n     <li>{@link HIDEBUG_RES_PROF_INVALID_MAX_STACK_DEPTH} Invalid maximum backtrace stack depth.</li></ul>\n @since 26.0.1"]
-    #[cfg(feature = "api-26")]
+    #[cfg(feature = "api-26.0.1")]
     pub fn OH_HiDebug_SetMaxStackDepth(
         opts: *mut OH_HiDebug_ProfilerOptions,
         depth: u32,
@@ -727,7 +727,7 @@ extern "C" {
 }
 extern "C" {
     #[doc = " @brief Sets the filter size for allocations.\n\n @param opts [in] Pointer to the OH_HiDebug_ProfilerOptions structure. It must not be NULL.\n @param size [in] Filter size threshold, ranging from 1 to 4294967295, in bytes.\n @return Result code.\n     <ul><li>{@link HIDEBUG_SUCCESS} Success.</li>\n     <li>{@link HIDEBUG_RES_PROF_INVALID_ARG} opts is a null pointer.</li>\n     <li>{@link HIDEBUG_RES_PROF_INVALID_FILTER_SIZE} Invalid filter size.</li></ul>\n @since 26.0.1"]
-    #[cfg(feature = "api-26")]
+    #[cfg(feature = "api-26.0.1")]
     pub fn OH_HiDebug_SetFilterSize(
         opts: *mut OH_HiDebug_ProfilerOptions,
         size: u32,
@@ -735,7 +735,7 @@ extern "C" {
 }
 extern "C" {
     #[doc = " @brief Sets the maximum profiling duration in seconds.\n\n @param opts [in] Pointer to the OH_HiDebug_ProfilerOptions structure. It must not be NULL.\n @param seconds [in] Maximum collection duration, ranging from [1, 3600], in seconds.\n @return Result code.\n     <ul><li>{@link HIDEBUG_SUCCESS} Success.</li>\n     <li>{@link HIDEBUG_RES_PROF_INVALID_ARG} opts is a null pointer.</li>\n     <li>{@link HIDEBUG_RES_PROF_INVALID_MAX_DURATION} Invalid maximum duration.</li></ul>\n @since 26.0.1"]
-    #[cfg(feature = "api-26")]
+    #[cfg(feature = "api-26.0.1")]
     pub fn OH_HiDebug_SetMaxDurationSec(
         opts: *mut OH_HiDebug_ProfilerOptions,
         seconds: u32,
@@ -743,7 +743,7 @@ extern "C" {
 }
 extern "C" {
     #[doc = " @brief Sets the stack trace mode.\n\n @param opts [in] Pointer to the OH_HiDebug_ProfilerOptions structure. It must not be NULL.\n @param mode [in] Stack trace mode.\n @return Result code.\n     <ul><li>{@link HIDEBUG_SUCCESS} Success.</li>\n     <li>{@link HIDEBUG_RES_PROF_INVALID_ARG} opts is a null pointer.</li>\n     <li>{@link HIDEBUG_RES_PROF_INVALID_STACK_TRACE_MODE} Invalid stack trace mode.</li></ul>\n @since 26.0.1"]
-    #[cfg(feature = "api-26")]
+    #[cfg(feature = "api-26.0.1")]
     pub fn OH_HiDebug_SetStackTraceMode(
         opts: *mut OH_HiDebug_ProfilerOptions,
         mode: OH_HiDebug_ProfilerStackTraceMode,
@@ -751,7 +751,7 @@ extern "C" {
 }
 extern "C" {
     #[doc = " @brief Starts the profiler with the specified options and resource type.\n\n @param type [in] The resource type to be profiled (OH_HiDebug_ResourceType).\n @param opts [in] Pointer to the configured OH_HiDebug_ProfilerOptions structure. It must not be NULL.\n @param callback [in] Callback function to receive profiling results.\n @return Result code.\n     <ul><li>{@link HIDEBUG_RES_PROF_SUCCESS} Resource profiling started successfully.</li>\n     <li>{@link HIDEBUG_RES_PROF_INVALID_ARG} opts or callback is a null pointer.</li>\n     <li>{@link HIDEBUG_RES_PROF_INVALID_MAX_DURATION} Invalid maximum duration.</li>\n     <li>{@link HIDEBUG_RES_PROF_INVALID_FILTER_SIZE} Invalid filter size.</li>\n     <li>{@link HIDEBUG_RES_PROF_INVALID_MAX_STACK_DEPTH} Invalid maximum stack depth.</li>\n     <li>{@link HIDEBUG_RES_PROF_INVALID_STATISTICS_INTERVAL} Invalid statistics interval.</li>\n     <li>{@link HIDEBUG_RES_PROF_INVALID_SAMPLE_INTERVAL} Invalid sampling interval.</li>\n     <li>{@link HIDEBUG_RES_PROF_INVALID_MAX_ASYNC_NESTING_DEPTH} Maximum asynchronous nesting depth\n     is invalid.</li>\n     <li>{@link HIDEBUG_RES_PROF_INVALID_MAX_ASYNC_TASK_STACK_DEPTH} Maximum asynchronous task stack depth\n     is invalid.</li>\n     <li>{@link HIDEBUG_RES_PROF_INVALID_STACK_TRACE_MODE} Stack trace mode is invalid.</li>\n     <li>{@link HIDEBUG_RES_PROF_INVALID_RESOURCE_TYPE} Invalid resource type.</li>\n     <li>{@link HIDEBUG_RES_PROF_PERMISSION_DENIED} Insufficient resource profiling\n     permission. The target process for resource profiling can only be the\n     process that calls this API.</li>\n     <li>{@link HIDEBUG_RES_PROF_ALREADY_STARTED} Resource profiling is repeatedly\n     started.</li>\n     <li>{@link HIDEBUG_RES_PROF_PROCESS_OVERLIMIT} The number of resource\n     profiling processes exceeds 4. This limit applies only to release-signed\n     applications. Debug-signed applications are not subject to this limit\n     for development and debugging purposes. The limit is released when an\n     existing profiling task stops.</li>\n     <li>{@link HIDEBUG_RES_PROF_CONFLICT} Resource profiling conflicts with\n     CLI tools or system profiling tasks.</li>\n     <li>{@link HIDEBUG_RES_PROF_DAILY_QUOTA_EXCEEDED} The daily quota for\n     resource profiling is exceeded. For release-signed applications,\n     the limit is 2 times per day per application and 4 times per day\n     for device. Debug-signed applications are not subject to this limit\n     for development and debugging purposes. The quota resets at the\n     start of each day.</li>\n     <li>{@link HIDEBUG_RES_PROF_CPU_OVERLOADED} Resource profiling requests\n     are not permitted when the system CPU is overloaded, with the CPU usage\n     exceeding 70%. Callers may retry when CPU usage drops below the\n     threshold.</li>\n     <li>{@link HIDEBUG_RES_PROF_MEM_PRESSURE_CRITICAL} Resource profiling\n     requests are not permitted when the system is under memory pressure.\n     Memory pressure is defined as available system memory below 2GB,\n     a fixed threshold independent of device capacity. Callers may retry\n     when available memory recovers.</li>\n     <li>{@link HIDEBUG_RES_PROF_STORAGE_PRESSURE_CRITICAL} Resource profiling\n     requests are not permitted when the system is under storage pressure.\n     Storage pressure is defined as available system storage dropping\n     below the greater of 3% of total storage and 15GB. Callers may\n     retry when available storage recovers.</li>\n     <li>{@link HIDEBUG_RES_PROF_FAILURE} Failed to start resource profiler.\n     Callers may check system conditions and retry.</li></ul>\n @since 26.0.1"]
-    #[cfg(feature = "api-26")]
+    #[cfg(feature = "api-26.0.1")]
     pub fn OH_HiDebug_StartProfilerWithOptions(
         type_: OH_HiDebug_ResourceType,
         opts: *mut OH_HiDebug_ProfilerOptions,
