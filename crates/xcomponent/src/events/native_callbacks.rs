@@ -14,8 +14,8 @@ use ohos_xcomponent_sys::{
     OH_NativeXComponent_GetKeyEventCode, OH_NativeXComponent_GetKeyEventDeviceId,
     OH_NativeXComponent_GetKeyEventSourceType, OH_NativeXComponent_GetKeyEventTimestamp,
     OH_NativeXComponent_GetMouseEvent, OH_NativeXComponent_GetTouchEvent,
-    OH_NativeXComponent_GetTouchPointToolType, OH_NativeXComponent_MouseEvent,
-    OH_NativeXComponent_TouchEvent,
+    OH_NativeXComponent_GetTouchEventSourceType, OH_NativeXComponent_GetTouchPointToolType,
+    OH_NativeXComponent_MouseEvent, OH_NativeXComponent_TouchEvent,
 };
 
 use crate::{Action, EventSource, KeyCode, KeyEventData, MouseEventData, WindowRaw, XComponentRaw};
@@ -109,6 +109,12 @@ pub unsafe extern "C" fn dispatch_touch_event(
 
     let touch_event_data = touch_event.assume_init();
     let mut data = TouchEventData::from(touch_event_data);
+    // Source is keyed by the triggering contact ID, unlike tool and tilt below.
+    // Keep the event even when the optional source query fails.
+    let mut source = 0;
+    if OH_NativeXComponent_GetTouchEventSourceType(xcomponent, data.id, &mut source) == 0 {
+        data.source = source.into();
+    }
 
     data.touch_points
         .iter_mut()

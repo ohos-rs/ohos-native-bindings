@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Breaking
+
+- Add `TouchEventData::source` to distinguish mouse-generated touches from
+  touchscreen input, even when the contact tool is unknown. The callback
+  queries the triggering contact ID on API 12 and later. Failed queries and
+  conversions from the raw touch struct yield `EventSource::Unknown`.
+  Update exhaustive struct literals with `source: EventSource::Unknown` or
+  `..Default::default()` and use `..` in patterns that omit the new field.
+
+### Fixed
+
+- Limit the reported touch count and allocation to the capacity of the
+  native contact array when the platform supplies an excessive count.
+
 ## [0.6.3](https://github.com/ohos-rs/ohos-native-bindings/compare/ohos-xcomponent-binding-v0.6.2...ohos-xcomponent-binding-v0.6.3) - 2026-12-08
 
 ### Other
