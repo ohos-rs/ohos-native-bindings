@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.7.0](https://github.com/ohos-rs/ohos-native-bindings/compare/ohos-xcomponent-binding-v0.6.3...ohos-xcomponent-binding-v0.7.0) - 2026-12-12
+
+### Added
+
+- *(xcomponent)* [**breaking**] expose the triggering input source on touch events ([#246](https://github.com/ohos-rs/ohos-native-bindings/pull/246))
+
 ### Breaking
 
 - Add `TouchEventData::source` to distinguish mouse-generated touches from

@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.5](https://github.com/ohos-rs/ohos-native-bindings/compare/ohos-camera-binding-v0.3.4...ohos-camera-binding-v0.3.5) - 2026-12-12
+
+### Other
+
+- updated the following local packages: ohos-xcomponent-binding
+
 ## [0.3.4](https://github.com/ohos-rs/ohos-native-bindings/compare/ohos-camera-binding-v0.3.3...ohos-camera-binding-v0.3.4) - 2026-12-08
 
 ### Other
