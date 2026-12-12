@@ -18,6 +18,18 @@ use ohos_arkui_binding as arkui;
 // Use the safe Rust APIs exposed by `ohos-arkui-binding` from your native module.
 ```
 
+### Drag offers (API 12)
+
+Use `DragEvent::data_types()` to inspect an offer on enter and
+`DragEvent::drop_operation()` to read the current operation. Both methods
+work without the `udmf` feature. Keep the copied identifiers if needed after
+the callback. The binding accepts up to 1024 identifiers of 1024 bytes each
+including the terminator and returns an error for malformed strings.
+
+With `udmf` enabled, call `get_udmf_data` during drop. The SDK can report a
+single `ApplicationDefinedType` for several custom records on enter.
+Inspect the dropped records' `types()` for the actual identifiers.
+
 ### XComponent gestures
 
 An XComponent created as an ArkUI native node can use the system gesture
