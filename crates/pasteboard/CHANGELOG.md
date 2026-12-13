@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.4](https://github.com/ohos-rs/ohos-native-bindings/compare/ohos-pasteboard-binding-v0.1.3...ohos-pasteboard-binding-v0.1.4) - 2026-12-13
+
+### Other
+
+- updated the following local packages: ohos-udmf-binding
+
 ## [0.1.3](https://github.com/ohos-rs/ohos-native-bindings/compare/ohos-pasteboard-binding-v0.1.2...ohos-pasteboard-binding-v0.1.3) - 2026-12-08
 
 ### Other
