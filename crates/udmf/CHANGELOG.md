@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.4](https://github.com/ohos-rs/ohos-native-bindings/compare/ohos-udmf-binding-v0.1.3...ohos-udmf-binding-v0.1.4) - 2026-12-13
+
+### Added
+
+- *(arkui,udmf)* expose drag offers, hyperlinks and typed array buffers ([#248](https://github.com/ohos-rs/ohos-native-bindings/pull/248))
+
 ### Added
 
 - Added `UdsHyperlink` and `UdmfRecord::add_hyperlink` for URLs and descriptions on API 12. Both owned and borrowed records support `hyperlink()`.

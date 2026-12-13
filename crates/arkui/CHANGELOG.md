@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.6.8](https://github.com/ohos-rs/ohos-native-bindings/compare/ohos-arkui-binding-v0.6.7...ohos-arkui-binding-v0.6.8) - 2026-12-13
+
+### Added
+
+- *(arkui,udmf)* expose drag offers, hyperlinks and typed array buffers ([#248](https://github.com/ohos-rs/ohos-native-bindings/pull/248))
+
 ### Added
 
 - Added `DragEvent::data_types()` and `DragEvent::drop_operation()` on API 12. Targets can inspect the advertised types and operation before requesting the drop payload. Type identifiers are copied, bounded and checked for valid UTF-8.
