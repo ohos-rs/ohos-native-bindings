@@ -1,8 +1,10 @@
 import { describe, expect, it } from "@ohos/hypium";
 import { ranOrThrew } from "../helpers/Utils";
 import {
+  arrayBufferOwnershipRoundtrip,
   fileUriOwnershipRoundtrip,
   htmlRoundtrip,
+  hyperlinkOwnershipRoundtrip,
   plainTextRoundtrip,
   recordAndData,
   smoke,
@@ -22,6 +24,12 @@ export default function udmfTest(): void {
     });
     it("fileUriOwnershipRoundtrip", 0, () => {
       expect(fileUriOwnershipRoundtrip()).assertTrue();
+    });
+    it("hyperlinkOwnershipRoundtrip", 0, () => {
+      expect(hyperlinkOwnershipRoundtrip()).assertTrue();
+    });
+    it("arrayBufferOwnershipRoundtrip", 0, () => {
+      expect(arrayBufferOwnershipRoundtrip()).assertTrue();
     });
     it("utdEquals", 0, () => {
       expect(ranOrThrew((): boolean => utdEquals())).assertTrue();

@@ -24,7 +24,7 @@ pub mod render_node;
 /// ArkUI enums and value types.
 pub mod r#type;
 
-/// Alias for [`r#type`] with a non-keyword module name.
+/// Alias for the `r#type` module with a non-keyword name.
 pub use r#type as types;
 
 /// Re-export of the low-level arkui input binding crate.

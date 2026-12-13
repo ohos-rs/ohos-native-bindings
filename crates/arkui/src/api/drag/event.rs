@@ -1,6 +1,6 @@
 //! Module api::drag::event wrappers and related types.
 
-use std::{marker::PhantomData, os::raw::c_char, ptr::NonNull};
+use std::{ffi::CStr, marker::PhantomData, ptr::NonNull};
 
 use ohos_arkui_input_binding::ArkUIErrorCode;
 use ohos_arkui_sys::*;
@@ -96,6 +96,7 @@ impl DragEvent<'_> {
         }
     }
 
+    /// Reads the payload during drop. Use [`Self::data_types`] to inspect an offer on enter.
     #[cfg(feature = "udmf")]
     pub fn get_udmf_data(&self, data: &mut UdmfData) -> ArkUIResult<()> {
         unsafe {
@@ -106,48 +107,63 @@ impl DragEvent<'_> {
         }
     }
 
-    pub(crate) fn data_type_count(&self) -> ArkUIResult<i32> {
+    /// Copies the advertised type identifiers without fetching the payload (API 12).
+    ///
+    /// The result can outlive the callback. The SDK may group custom formats
+    /// under a single identifier until drop. At most 1024 types and 1024 bytes
+    /// per identifier (including its terminator) are accepted.
+    pub fn data_types(&self) -> ArkUIResult<Vec<String>> {
+        // Limit temporary string storage to 1 MiB per offer.
+        const MAX_TYPES: i32 = 1024;
+        const TYPE_BYTES: usize = 1024;
+
         let mut count = 0;
+        // SAFETY: the callback keeps the event live and count is writable.
         unsafe {
             check_arkui_status!(OH_ArkUI_DragEvent_GetDataTypeCount(self.raw(), &mut count))
         }?;
-        Ok(count)
-    }
-
-    pub(crate) fn data_types(&self, max_str_len: i32) -> ArkUIResult<Vec<String>> {
-        if max_str_len <= 0 {
-            return Err(ArkUIError::new(
-                ArkUIErrorCode::ParamInvalid,
-                "max_str_len must be greater than 0",
-            ));
-        }
-        let count = self.data_type_count()?;
-        if count <= 0 {
+        if count == 0 {
             return Ok(Vec::new());
         }
+        if !(1..=MAX_TYPES).contains(&count) {
+            return Err(ArkUIError::new(
+                ArkUIErrorCode::BufferSizeError,
+                "invalid drag data type count",
+            ));
+        }
 
-        let mut buffers = vec![vec![0u8; max_str_len as usize]; count as usize];
-        let mut ptrs: Vec<*mut c_char> = buffers
+        let mut slots = vec![[0u8; TYPE_BYTES]; count as usize];
+        let mut pointers: Vec<_> = slots
             .iter_mut()
-            .map(|buffer| buffer.as_mut_ptr().cast())
+            .map(|slot| slot.as_mut_ptr().cast())
             .collect();
-
+        // SAFETY: each pointer addresses a distinct writable slot for this call.
         unsafe {
             check_arkui_status!(OH_ArkUI_DragEvent_GetDataTypes(
                 self.raw(),
-                ptrs.as_mut_ptr(),
+                pointers.as_mut_ptr(),
                 count,
-                max_str_len
+                TYPE_BYTES as i32
             ))
         }?;
 
-        Ok(buffers
-            .into_iter()
-            .map(|buffer| {
-                let len = buffer.iter().position(|v| *v == 0).unwrap_or(buffer.len());
-                String::from_utf8_lossy(&buffer[..len]).into_owned()
+        slots
+            .iter()
+            .map(|slot| {
+                let name = CStr::from_bytes_until_nul(slot).map_err(|_| {
+                    ArkUIError::new(
+                        ArkUIErrorCode::BufferSizeError,
+                        "unterminated drag data type",
+                    )
+                })?;
+                name.to_str().map(str::to_owned).map_err(|_| {
+                    ArkUIError::new(
+                        ArkUIErrorCode::ParamInvalid,
+                        "invalid UTF-8 in drag data type",
+                    )
+                })
             })
-            .collect())
+            .collect()
     }
 
     pub(crate) fn drag_result(&self) -> ArkUIResult<DragResult> {
@@ -156,7 +172,8 @@ impl DragEvent<'_> {
         Ok(result.into())
     }
 
-    pub(crate) fn drop_operation(&self) -> ArkUIResult<DropOperation> {
+    /// Reads the current Copy or Move operation from the drag event (API 12).
+    pub fn drop_operation(&self) -> ArkUIResult<DropOperation> {
         let mut operation = ArkUI_DropOperation_ARKUI_DROP_OPERATION_COPY;
         unsafe {
             check_arkui_status!(OH_ArkUI_DragEvent_GetDropOperation(
@@ -303,5 +320,89 @@ impl DragEvent<'_> {
         let mut is_remote = false;
         unsafe { check_arkui_status!(OH_ArkUI_DragEvent_IsRemote(self.raw(), &mut is_remote)) }?;
         Ok(is_remote)
+    }
+}
+
+#[cfg(all(test, not(target_env = "ohos")))]
+mod tests {
+    use super::*;
+    use ohos_arkui_input_binding::sys::ArkUI_ErrorCode_ARKUI_ERROR_CODE_PARAM_INVALID;
+    use std::ffi::c_char;
+
+    // The two host substitutes below read only this callback-local fixture.
+    struct Offer {
+        count: i32,
+        names: &'static [&'static [u8]],
+    }
+
+    impl Offer {
+        fn read(count: i32, names: &'static [&'static [u8]]) -> ArkUIResult<Vec<String>> {
+            let mut offer = Self { count, names };
+            // SAFETY: both host calls complete before this fixture is dropped.
+            let event = unsafe { DragEvent::from_raw((&raw mut offer).cast()).unwrap() };
+            event.data_types()
+        }
+    }
+
+    #[no_mangle]
+    unsafe extern "C" fn OH_ArkUI_DragEvent_GetDataTypeCount(
+        raw: *mut ArkUI_DragEvent,
+        count: *mut i32,
+    ) -> i32 {
+        // SAFETY: Offer::read keeps the mock alive and supplies a writable output.
+        unsafe { *count = (*raw.cast::<Offer>()).count };
+        0
+    }
+
+    #[no_mangle]
+    unsafe extern "C" fn OH_ArkUI_DragEvent_GetDataTypes(
+        raw: *mut ArkUI_DragEvent,
+        slots: *mut *mut c_char,
+        count: i32,
+        capacity: i32,
+    ) -> i32 {
+        // SAFETY: the raw event points at the fixture in Offer::read.
+        let names = unsafe { (*raw.cast::<Offer>()).names };
+        if names.len() != count as usize || capacity <= 0 {
+            return ArkUI_ErrorCode_ARKUI_ERROR_CODE_PARAM_INVALID as i32;
+        }
+        for (index, bytes) in names.iter().enumerate() {
+            if bytes.len() > capacity as usize {
+                return ArkUI_ErrorCode_ARKUI_ERROR_CODE_PARAM_INVALID as i32;
+            }
+            // SAFETY: the caller provides count distinct slots of capacity bytes.
+            unsafe {
+                (*slots.add(index))
+                    .cast::<u8>()
+                    .copy_from_nonoverlapping(bytes.as_ptr(), bytes.len())
+            };
+        }
+        0
+    }
+
+    #[test]
+    fn drag_types_bound_native_storage_before_filling() {
+        assert!(Offer::read(0, &[]).unwrap().is_empty());
+        for count in [-1, 1025, i32::MAX] {
+            let err = Offer::read(count, &[]).unwrap_err();
+            #[cfg(not(feature = "napi"))]
+            assert_eq!(err.code, ArkUIErrorCode::BufferSizeError);
+            #[cfg(feature = "napi")]
+            assert_eq!(err.status, ArkUIErrorCode::BufferSizeError);
+        }
+    }
+
+    #[test]
+    fn drag_types_preserve_order_and_native_errors() {
+        let names = Offer::read(2, &[b"general.html\0", b"general.plain-text\0"]).unwrap();
+        assert_eq!(names, ["general.html", "general.plain-text"]);
+        // A mismatched count makes the second SDK call fail.
+        assert!(Offer::read(1, &[]).is_err());
+    }
+
+    #[test]
+    fn drag_types_reject_invalid_utf8_and_unterminated_names() {
+        assert!(Offer::read(1, &[b"\xff\0"]).is_err());
+        assert!(Offer::read(1, &[&[b'a'; 1024]]).is_err());
     }
 }

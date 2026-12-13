@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Added `UdsHyperlink` and `UdmfRecord::add_hyperlink` for URLs and descriptions on API 12. Both owned and borrowed records support `hyperlink()`.
+- Added `UdsArrayBuffer`, `UdmfRecord::add_array_buffer` and `array_buffer()` on owned and borrowed records behind `api-13`. The returned buffer owns the native storage and lends its bytes through `as_bytes()`.
+
 ## [0.1.3](https://github.com/ohos-rs/ohos-native-bindings/compare/ohos-udmf-binding-v0.1.2...ohos-udmf-binding-v0.1.3) - 2026-12-08
 
 ### Other
