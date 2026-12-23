@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+## [0.2.1](https://github.com/ohos-rs/ohos-native-bindings/compare/ohos-window-manager-binding-v0.2.0...ohos-window-manager-binding-v0.2.1) - 2026-12-23
+
+### Other
+
+- updated the following local packages: ohos-multi-modal-input-sys, ohos-native-window-manager-sys
+
 ## [0.2.0](https://github.com/ohos-rs/ohos-native-bindings/compare/ohos-window-manager-binding-v0.1.6...ohos-window-manager-binding-v0.2.0) - 2026-12-11
 
 ### Added
