@@ -106,10 +106,34 @@ jobs:
           restore-keys: |
             release-pr-cargo-${{ runner.os }}-
 
-      - name: Run release-plz
-        uses: release-plz/action@v0.5
+      - name: Install release-plz
+        uses: taiki-e/install-action@43dc658ea8a4fa76c68a84c0acd17c34169b6e2a # v2.90.12
         with:
-          command: release-pr
-          version: ${{ env.RELEASE_PLZ_VERSION }}
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          tool: release-plz@${{ env.RELEASE_PLZ_VERSION }}
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Prepare versions and release notes
+        run: |
+          cargo metadata --no-deps --format-version 1 > "$RUNNER_TEMP/before.json"
+          release-plz update
+          node tools/prepare-release.mjs --install-nightly < "$RUNNER_TEMP/before.json" > "$RUNNER_TEMP/release.md"
+
+      # release_always = false identifies merged release PRs by this branch prefix.
+      - name: Create or update release PR
+        uses: peter-evans/create-pull-request@197560e40247a4a511e4a792e6dbcfbcabd37b03 # v8
+        with:
+          branch: release-plz-master
+          delete-branch: true
+          title: "release: Publish updated crates"
+          commit-message: "release: Publish updated crates"
+          body-path: ${{ runner.temp }}/release.md
+          add-paths: |
+            Cargo.toml
+            crates/*/Cargo.toml
+            crates/*/CHANGELOG.md
+            sys/*/Cargo.toml
+            sys/*/CHANGELOG.md

@@ -1,0 +1,18 @@
+name: PR title
+
+on:
+  pull_request:
+    types: [opened, reopened, synchronize, edited]
+
+permissions:
+  contents: read
+
+jobs:
+  title:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check the squash commit subject
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
+        run: node tools/check-commit-subject.mjs

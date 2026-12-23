@@ -30,7 +30,7 @@
     "ui:start": "pnpm --filter @ohos-rs/examples-ui run start",
     "ui:sync": "pnpm --filter @ohos-rs/examples-ui run sync:rust",
     "prek:check": "prek run --all-files --show-diff-on-failure",
-    "prek:install": "prek install --config prek.toml --hook-type pre-commit --prepare-hooks --overwrite",
+    "prek:install": "prek install --config prek.toml --prepare-hooks --force",
     "prek:validate": "prek validate-config prek.toml"
   },
   "devDependencies": {
