@@ -92,7 +92,7 @@ unsafe extern "C" fn OH_Preferences_GetString(
     len: *mut u32,
 ) -> i32 {
     let s = match CStr::from_ptr(key).to_bytes() {
-        b"missing" => return sys::OH_Preferences_ErrCode_PREFERENCES_ERROR_KEY_NOT_FOUND as i32,
+        b"native-error" => return -12345,
         b"null" => return 0,
         b"invalid" => c"\xff".to_owned(),
         b"empty" => CString::default(),
@@ -119,7 +119,11 @@ fn copies_strings_and_frees_invalid_utf8() {
     );
     assert_eq!(store.get_string("lang").unwrap(), "中文");
     assert_eq!(store.get_string("empty").unwrap(), "");
-    assert!(store.get_string("missing").unwrap_err().is_key_not_found());
+    assert_eq!(
+        store.get_string("native-error").unwrap_err().code(),
+        Some(-12345)
+    );
+    assert_eq!(PreferencesError::InteriorNul.code(), None);
     assert_eq!(store.get_string("x\0y"), Err(PreferencesError::InteriorNul));
     for key in ["null", "invalid"] {
         assert!(matches!(
@@ -345,5 +349,24 @@ mod extended {
             Err(PreferencesError::UnsupportedValueType(999))
         );
         assert_eq!(PAIRS.get(), 0);
+    }
+}
+
+#[cfg(feature = "api-18")]
+#[test]
+fn storage_type_round_trips_sdk_values() {
+    for (storage, raw) in [
+        (
+            StorageType::Xml,
+            sys::Preferences_StorageType_PREFERENCES_STORAGE_XML,
+        ),
+        (
+            StorageType::Gskv,
+            sys::Preferences_StorageType_PREFERENCES_STORAGE_GSKV,
+        ),
+        (StorageType::Other(999), 999),
+    ] {
+        assert_eq!(u32::from(storage), raw);
+        assert_eq!(StorageType::from(raw), storage);
     }
 }

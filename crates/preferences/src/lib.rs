@@ -2,10 +2,13 @@
 
 pub use ohos_preferences_sys as sys;
 
+mod enums;
 mod error;
 mod observer;
 mod value;
 
+#[cfg(feature = "api-18")]
+pub use enums::StorageType;
 pub use error::{PreferencesError, Result};
 pub use observer::Subscription;
 pub use value::Value;
@@ -13,20 +16,11 @@ pub use value::Value;
 use error::check;
 use std::{ffi::CString, ptr::NonNull};
 
-/// Storage backends available starting at API 18.
-#[cfg(feature = "api-18")]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-#[repr(u32)]
-pub enum StorageType {
-    Xml = sys::Preferences_StorageType_PREFERENCES_STORAGE_XML,
-    Gskv = sys::Preferences_StorageType_PREFERENCES_STORAGE_GSKV,
-}
-
 #[cfg(feature = "api-18")]
 impl StorageType {
     pub fn is_supported(self) -> Result<bool> {
         let mut supported = false;
-        check(unsafe { sys::OH_Preferences_IsStorageTypeSupported(self as u32, &mut supported) })?;
+        check(unsafe { sys::OH_Preferences_IsStorageTypeSupported(self.into(), &mut supported) })?;
         Ok(supported)
     }
 }
@@ -57,7 +51,7 @@ impl PreferencesOptions {
 
     #[cfg(feature = "api-18")]
     pub fn set_storage_type(&mut self, storage: StorageType) -> Result<()> {
-        check(unsafe { sys::OH_PreferencesOption_SetStorageType(self.0.as_ptr(), storage as u32) })
+        check(unsafe { sys::OH_PreferencesOption_SetStorageType(self.0.as_ptr(), storage.into()) })
     }
 
     pub fn open(&self) -> Result<Preferences> {

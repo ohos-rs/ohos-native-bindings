@@ -5,6 +5,7 @@ pub type Result<T> = std::result::Result<T, PreferencesError>;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum PreferencesError {
+    /// Unmodified status returned by the native Preferences API.
     Native(i32),
     InteriorNul,
     TooManyElements,
@@ -14,16 +15,12 @@ pub enum PreferencesError {
 }
 
 impl PreferencesError {
-    pub fn code(self) -> Option<i32> {
+    /// Returns the native status, or None for binding errors.
+    pub const fn code(self) -> Option<i32> {
         match self {
             Self::Native(code) => Some(code),
             _ => None,
         }
-    }
-
-    /// Typed getters can also report this when the stored type differs.
-    pub fn is_key_not_found(self) -> bool {
-        self.code() == Some(sys::OH_Preferences_ErrCode_PREFERENCES_ERROR_KEY_NOT_FOUND as i32)
     }
 }
 

@@ -18,9 +18,9 @@ fn save_settings() -> Result<()> {
 ```
 
 Drop closes the handle automatically. Call `close` to check the native status.
-XML stores persist changes on close. Getters return native failures including
-missing keys and type mismatches. Use `PreferencesError::is_key_not_found` to
-recognize the SDK's missing-key code. String inputs reject interior NUL bytes.
+XML stores persist changes on close. Native failures preserve the original
+status in `PreferencesError::Native(i32)`. The `code()` method returns `None` for
+binding errors such as an interior NUL byte in a string input.
 
 ## Runtime requirements
 

@@ -11,6 +11,7 @@ workspace = true
 
 [dependencies]
 libc                           = { workspace = true, optional = true }
+ohos-enum-derive.workspace     = true
 ohos-preferences-sys.workspace = true
 
 [features]
