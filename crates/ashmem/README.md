@@ -1,6 +1,6 @@
 # ohos-ashmem-binding
 
-Safe Rust bindings for OpenHarmony anonymous shared memory (`/dev/ashmem`).
+Create and map [OpenHarmony anonymous shared memory](https://github.com/openharmony/commonlibrary_c_utils/blob/master/base/src/ashmem.cpp) regions from Rust through `/dev/ashmem`.
 
 The crate implements the Ashmem operations directly and does not require a
 separate `-sys` crate or a C++ shim.

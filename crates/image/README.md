@@ -1,5 +1,7 @@
 # ohos-image-binding
 
+Read [PixelMap metadata](https://developer.huawei.com/consumer/cn/doc/harmonyos-references/capi-image-pixel-map-napi-h) from Rust and expose it to ArkTS through Node-API.
+
 ## Install
 
 ```shell
@@ -41,10 +43,10 @@ fn init() {
 }
 ```
 
-ArkTS source code:
+In ArkTS, replace `<native-module>` with the import path of the module that exports `getPixelInfo`.
 
 ```ts
-import tsfn from 'libtest.so';
+import tsfn from '<native-module>';
 import image from '@ohos.multimedia.image';
 import { BusinessError } from '@ohos.base';
 import hilog from '@ohos.hilog';

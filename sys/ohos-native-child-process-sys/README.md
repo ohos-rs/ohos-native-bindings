@@ -1,8 +1,9 @@
 # ohos-native-child-process-sys
 
-Raw Rust bindings for `AbilityKit/native_child_process.h`, generated with
+Raw Rust bindings for [AbilityKit native child processes](https://developer.huawei.com/consumer/cn/doc/harmonyos-references/capi-childprocess).
+Generated from `AbilityKit/native_child_process.h` with
 bindgen 0.65.1 from DevEco Studio 26.0.0.821's OpenHarmony Native SDK
-26.0.0.105. Links `libchild_process.so`.
+26.0.0.105.
 
 ## Install and availability
 

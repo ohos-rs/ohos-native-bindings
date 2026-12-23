@@ -1,0 +1,33 @@
+[package]
+name                   = "ohos-preferences-binding"
+version                = "0.1.0"
+edition.workspace      = true
+rust-version.workspace = true
+license                = "MIT OR Apache-2.0"
+description            = "Safe Rust bindings for OpenHarmony Preferences"
+
+[lints]
+workspace = true
+
+[dependencies]
+libc                           = { workspace = true, optional = true }
+ohos-enum-derive.workspace     = true
+ohos-preferences-sys.workspace = true
+
+[features]
+default      = []
+api-14       = ["ohos-preferences-sys/api-14"]
+api-15       = ["api-14", "ohos-preferences-sys/api-15"]
+api-16       = ["api-15", "ohos-preferences-sys/api-16"]
+api-17       = ["api-16", "ohos-preferences-sys/api-17"]
+api-18       = ["api-17", "ohos-preferences-sys/api-18"]
+api-19       = ["api-18", "ohos-preferences-sys/api-19"]
+api-20       = ["api-19", "ohos-preferences-sys/api-20"]
+api-21       = ["api-20", "ohos-preferences-sys/api-21"]
+api-22       = ["api-21", "ohos-preferences-sys/api-22"]
+api-23       = ["api-22", "ohos-preferences-sys/api-23", "dep:libc"]
+api-24       = ["api-23", "ohos-preferences-sys/api-24"]
+api-25       = ["api-24", "ohos-preferences-sys/api-25"]
+"api-26.0.0" = ["api-25", "ohos-preferences-sys/api-26.0.0"]
+api-26       = ["api-26.0.0", "ohos-preferences-sys/api-26"]
+"api-26.0.1" = ["api-26.0.0", "ohos-preferences-sys/api-26.0.1"]

@@ -1,6 +1,6 @@
 # ohos-mindspore-lite-binding
 
-Safe Rust bindings for OpenHarmony **MindSpore Lite Kit** (`libmindspore_lite_ndk.so`).
+Load models and run on-device inference with [MindSpore Lite](https://developer.huawei.com/consumer/cn/doc/harmonyos-references/capi-model-h) from Rust.
 
 This crate wraps the native `mindspore/{context,data_type,format,model,status,tensor,types}.h` C API with RAII ownership, `EnumFrom`-derived enums, `Result`-based [`Status`] error mapping, and explicit `Send`/`Sync` thread-safety boundaries. The raw FFI bindings remain accessible via `ohos_mindspore_lite_binding::sys`.
 

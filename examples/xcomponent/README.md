@@ -2,7 +2,7 @@
 
 ### How to use it?
 
-1. Create a xcomponent in your app.
+1. Create an [XComponent](https://developer.huawei.com/consumer/cn/doc/harmonyos-references/ts-basic-components-xcomponent) in your app and set `libraryname` to the native module name.
 
 ```ts
 @Entry
@@ -57,6 +57,5 @@ recognizers instead of deriving gestures from this raw stream.
 ohrs build
 ```
 
-3. Copy `libxcomponent_test.so` file to your harmony project which is in `dist/arm64-v8a` or `dist/x86_64`.
-
-4. Have fun it!
+3. Copy the built native module from `dist/arm64-v8a` or `dist/x86_64` into the matching ABI directory in your HarmonyOS project.
+4. Run the app and tap **draw** to render the XComponent.

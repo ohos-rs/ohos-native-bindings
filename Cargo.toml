@@ -39,6 +39,7 @@ ohos-window-manager-binding         = { version = "0.2.0", path = "crates/window
 ohos-drawing-binding                = { version = "0.2.11", path = "crates/drawing" }
 ohos-native-window-binding          = { version = "0.3.5", path = "crates/native_window" }
 ohos-native-buffer-binding          = { version = "0.2.8", path = "crates/native_buffer" }
+ohos-preferences-binding            = { version = "0.1.0", path = "crates/preferences" }
 ohos-udmf-binding                   = { version = "0.1.4", path = "crates/udmf" }
 ohos-pasteboard-binding             = { version = "0.1.4", path = "crates/pasteboard" }
 ohos-web-binding                    = { version = "0.3.6", path = "crates/web" }
@@ -82,6 +83,7 @@ ohos-accessibility-sys          = { version = "0.0.7", path = "sys/ohos-accessib
 ohos-native-window-sys          = { version = "0.1.4", path = "sys/ohos-native-window-sys" }
 ohos-native-child-process-sys   = { version = "0.1.0", path = "sys/ohos-native-child-process-sys" }
 ohos-native-buffer-sys          = { version = "0.1.4", path = "sys/ohos-native-buffer-sys" }
+ohos-preferences-sys            = { version = "0.1.0", path = "sys/ohos-preferences-sys" }
 ohos-udmf-sys                   = { version = "0.0.6", path = "sys/ohos-udmf-sys" }
 ohos-native-pasteboard-sys      = { version = "0.1.6", path = "sys/ohos-native-pasteboard-sys" }
 ohos-image-sys                  = { version = "0.0.5", path = "sys/ohos-image-sys" }
