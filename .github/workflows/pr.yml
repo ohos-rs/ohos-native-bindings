@@ -79,6 +79,9 @@ jobs:
       - name: Install workspace tools
         run: pnpm install --frozen-lockfile
 
+      - name: Test commit subjects and release versions
+        run: node --test tools/*.test.mjs
+
       - name: Check workspace configuration and UI
         run: |
           pnpm run prek:validate

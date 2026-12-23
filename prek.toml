@@ -1,5 +1,5 @@
 fail_fast                  = true
-default_install_hook_types = ["pre-commit"]
+default_install_hook_types = ["pre-commit", "commit-msg"]
 default_stages             = ["pre-commit"]
 
 [[repos]]
@@ -49,6 +49,13 @@ args = ["--force-exclude"]
 
 [[repos]]
 repo = "local"
+
+[[repos.hooks]]
+id       = "commit-subject"
+name     = "Check the commit subject"
+language = "system"
+entry    = "node tools/check-commit-subject.mjs"
+stages   = ["commit-msg"]
 
 [[repos.hooks]]
 id             = "cargo-fmt"

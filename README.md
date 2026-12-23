@@ -104,6 +104,47 @@ The USB DDK and SCSI Peripheral crates accept `api-26` as an alias for
 `api-26.0.0`. SCSI Peripheral requires API 18 and USB Manager requires
 26.0.1. Both provide their baseline APIs without any feature flags.
 
+## Commits and pull requests
+
+Use the same subject for the commit and the pull request. Pick one lowercase
+area, usually the binding directory name, and describe the effect in the
+imperative. Capitalize the first word, leave off the final period and aim for
+72 characters. For changes across several crates, choose the main area.
+Avoid prefixes such as `feat`, `fix` and `chore`.
+
+```text
+arkui: Keep the selected item visible when the list scrolls
+native_window!: Require a borrowed buffer when creating a window
+release: Propagate breaking changes through public dependencies
+```
+
+Put `!` immediately before the colon for a breaking change. Explain how
+callers can migrate in the body. A `BREAKING CHANGE: ...` footer after a blank
+line also works. When squash merging, keep the marker in the final commit.
+Run `pnpm run init` to install both the pre-commit and commit-msg hooks.
+
+## Release versions
+
+Use a breaking commit such as `xcomponent!: Change the touch event type`
+when a crate changes its public contract. On master, `release-plz update` plans
+the release. [The release script](./tools/prepare-release.mjs) then checks
+which updated crates expose incompatible dependency versions in their public
+API. A change from XComponent 0.6 to 0.7, for example, moves a consumer from
+0.4.0 to 0.5.0 if it accepts or returns `NativeXComponent`.
+
+The check follows public types and re-exports through the workspace, including
+optional dependencies. Private, build and dev dependencies do not propagate
+breaking changes. Each affected crate keeps its own version line and advances
+at most once. Cargo treats even a patch change in `0.0.x` as incompatible.
+The script preserves larger planned bumps and leaves first releases alone.
+
+The release job uses pinned nightly rustdoc JSON for the default and
+all-features builds on `aarch64-unknown-linux-ohos`. If a breaking API is
+visible only in another configuration, mark that consumer's change as
+breaking explicitly. Review the final versions and changelogs on the
+`release-plz-master` PR. Merging it triggers publication and tagging by
+release-plz. Run `node --test tools/prepare-release.test.mjs` to test the policy.
+
 ## Contribution
 
 ![contribution](https://img.shields.io/badge/PR-welcome-green)
