@@ -1,6 +1,6 @@
 # ohos-native-child-process-binding
 
-Rust bindings for `AbilityKit/native_child_process.h`, linked to `libchild_process.so`.
+Use [AbilityKit native child processes](https://developer.huawei.com/consumer/cn/doc/harmonyos-references/capi-childprocess) to launch a child entry, pass file descriptors and monitor process exit.
 Enable the API feature matching the application's minimum supported OHOS runtime.
 
 ## APIs
@@ -49,13 +49,13 @@ use ohos_native_child_process_binding::{
     ChildProcessArgs, ChildProcessOptions, NativeChildProcess,
 };
 
-let (parent, child) = UnixStream::pair()?;
-let mut args = ChildProcessArgs::new();
-args.set_entry_params("protocol-v1")?.add_fd("control", child.as_fd())?;
-let pid = NativeChildProcess::start("libchild.so:Main", &args, ChildProcessOptions::default())?;
-drop(args);
-drop(child);
-# Ok::<(), Box<dyn std::error::Error>>(())
+fn start_child(entry: &str) -> Result<(i32, UnixStream), Box<dyn std::error::Error>> {
+    let (parent, child) = UnixStream::pair()?;
+    let mut args = ChildProcessArgs::new();
+    args.set_entry_params("protocol-v1")?.add_fd("control", child.as_fd())?;
+    let pid = NativeChildProcess::start(entry, &args, ChildProcessOptions::default())?;
+    Ok((pid, parent))
+}
 ```
 
 `entry` is the official `library:function` string, not a filesystem path.

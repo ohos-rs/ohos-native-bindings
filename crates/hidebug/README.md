@@ -1,6 +1,6 @@
 # ohos-hidebug-binding
 
-Safe Rust bindings for OpenHarmony **HiDebug** (`libohhidebug.so`).
+Use [HiDebug](https://developer.huawei.com/consumer/cn/doc/harmonyos-references/capi-hidebug) to inspect CPU usage, memory consumption and other runtime diagnostics from Rust.
 
 This crate wraps `hidebug/hidebug.h` and `hidebug/hidebug_type.h` with `Result`-based error mapping, zeroed-telemetry failure checks, and RAII cleanup for native linked-list results. The raw FFI bindings remain accessible via `ohos_hidebug_binding::sys`.
 

@@ -1,6 +1,6 @@
 # ohos-ability-runtime-binding
 
-Safe Rust bindings for OpenHarmony **AbilityRuntime** `ApplicationContext` (`libability_runtime.so`).
+Use [AbilityRuntime ApplicationContext](https://developer.huawei.com/consumer/cn/doc/harmonyos-references/capi-application-context-h) to query application directories, metadata and launch parameters from Rust.
 
 This crate wraps `AbilityKit/ability_runtime/application_context.h` and `AbilityKit/ability_runtime/ability_runtime_common.h` with automatic output-buffer sizing/retry, interior-NUL validation, and `Result`-based error handling. The raw FFI bindings remain accessible via `ohos_ability_runtime_binding::sys`.
 

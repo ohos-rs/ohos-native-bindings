@@ -1,6 +1,7 @@
 # ohos-usb-manager-binding
 
-USB Manager requires SDK and runtime **26.0.1 or newer**. The crate links `libohusb_manager.so` by default on OpenHarmony. Applications targeting earlier releases must leave this dependency out of those builds.
+Use [USB Manager](https://developer.huawei.com/consumer/cn/doc/harmonyos-references/capi-ohusb-manager-h) to enumerate USB devices, request access and open device pipes.
+The SDK and runtime must both be **26.0.1 or newer**. Exclude this dependency from builds targeting earlier releases.
 
 ```shell
 cargo add ohos-usb-manager-binding

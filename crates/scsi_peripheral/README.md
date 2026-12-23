@@ -1,6 +1,7 @@
 # ohos-scsi-peripheral-binding
 
-OpenHarmony SCSI Peripheral DDK bindings. The default bindings require SDK and runtime **API 18 or later**. Drivers require `ohos.permission.ACCESS_DDK_SCSI_PERIPHERAL`.
+Send commands to SCSI devices through the [SCSI Peripheral DDK](https://developer.huawei.com/consumer/cn/doc/harmonyos-references/capi-scsiperipheralddk).
+The SDK and runtime must both support **API 18 or later**. Drivers require `ohos.permission.ACCESS_DDK_SCSI_PERIPHERAL`.
 
 ```shell
 cargo add ohos-scsi-peripheral-binding

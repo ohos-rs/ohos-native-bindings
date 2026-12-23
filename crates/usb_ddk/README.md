@@ -1,6 +1,9 @@
 # ohos-usb-ddk-binding
 
-OpenHarmony USB DDK bindings for drivers with `ohos.permission.ACCESS_DDK_USB`. The default API 12 baseline supports initialization, configuration descriptors and interface claims. Enable `api-18` for enumeration or `api-26.0.0` for control transfers (SDK and runtime 26.0.0+). The existing `api-26` enables the same APIs.
+Use the [USB DDK](https://developer.huawei.com/consumer/cn/doc/harmonyos-references/capi-usb-ddk-api-h) to inspect USB devices and claim interfaces.
+Drivers require `ohos.permission.ACCESS_DDK_USB`.
+
+The default API 12 baseline supports initialization, configuration descriptors and interface claims. Enable `api-18` for enumeration or `api-26.0.0` for control transfers (SDK and runtime 26.0.0+). The existing `api-26` enables the same APIs.
 
 ## Read a device descriptor
 

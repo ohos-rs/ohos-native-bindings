@@ -1,7 +1,7 @@
 # ohos-preferences-binding
 
-Rust bindings for OpenHarmony Preferences, linked to `libohpreferences.so` through
-`ohos-preferences-sys`. The default build requires **API 13** or newer.
+Use [OpenHarmony Preferences](https://developer.huawei.com/consumer/cn/doc/harmonyos-references/capi-oh-preferences-h) to store and retrieve key-value pairs.
+The default build requires **API 13** or newer. No feature flag is needed for the baseline APIs.
 
 ```rust,no_run
 use ohos_preferences_binding::{Preferences, Result};
