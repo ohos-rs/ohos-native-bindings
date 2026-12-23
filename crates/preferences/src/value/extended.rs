@@ -24,17 +24,21 @@ impl NativeValue {
                 }
                 Value::Int64(n) => OH_PreferencesValue_SetInt64(raw, *n),
                 Value::Double(n) => OH_PreferencesValue_SetDouble(raw, *n),
-                Value::IntArray(v) => OH_PreferencesValue_SetIntArray(raw, v.as_ptr(), count(v)?),
-                Value::BoolArray(v) => OH_PreferencesValue_SetBoolArray(raw, v.as_ptr(), count(v)?),
+                Value::IntArray(v) => {
+                    OH_PreferencesValue_SetIntArray(raw, v.as_ptr(), v.len().try_into()?)
+                }
+                Value::BoolArray(v) => {
+                    OH_PreferencesValue_SetBoolArray(raw, v.as_ptr(), v.len().try_into()?)
+                }
                 Value::Int64Array(v) => {
-                    OH_PreferencesValue_SetInt64Array(raw, v.as_ptr(), count(v)?)
+                    OH_PreferencesValue_SetInt64Array(raw, v.as_ptr(), v.len().try_into()?)
                 }
                 Value::DoubleArray(v) => {
-                    OH_PreferencesValue_SetDoubleArray(raw, v.as_ptr(), count(v)?)
+                    OH_PreferencesValue_SetDoubleArray(raw, v.as_ptr(), v.len().try_into()?)
                 }
-                Value::Blob(v) => OH_PreferencesValue_SetBlob(raw, v.as_ptr(), count(v)?),
+                Value::Blob(v) => OH_PreferencesValue_SetBlob(raw, v.as_ptr(), v.len().try_into()?),
                 Value::StringArray(v) => {
-                    let len = count(v)?;
+                    let len = v.len().try_into()?;
                     let strings = v
                         .iter()
                         .map(|s| CString::new(s.as_str()))
@@ -45,13 +49,6 @@ impl NativeValue {
             })
         }
     }
-}
-
-fn count<T>(values: &[T]) -> Result<u32> {
-    values
-        .len()
-        .try_into()
-        .map_err(|_| PreferencesError::TooManyElements)
 }
 
 impl Drop for NativeValue {

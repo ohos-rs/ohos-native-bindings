@@ -61,7 +61,7 @@ impl Preferences {
         keys: &[&str],
         callback: impl Fn(Result<Vec<(String, Value)>>) + Send + Sync + 'static,
     ) -> Result<Subscription<'_>> {
-        let count = u32::try_from(keys.len()).map_err(|_| PreferencesError::TooManyElements)?;
+        let count = u32::try_from(keys.len())?;
         let keys = keys
             .iter()
             .map(|&k| CString::new(k))

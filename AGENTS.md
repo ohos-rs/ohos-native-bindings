@@ -10,6 +10,7 @@
 
 - Preserve native error codes in their original integer type, including unknown codes. Check the SDK success constant and pass failures through a single variant such as `Native(i32)`. Do not mirror individual system errors as Rust variants or per-code helpers. Keep binding validation errors separate.
 - Prefer `ohos_enum_derive::EnumFrom` from `ohos-enum-derive` for SDK enum conversions. Preserve API feature gates on variants. Use `try_from_raw` or an explicit fallback when decoding unknown native values.
+- Inline simple operations such as checked length conversions at the call site. Only introduce a free function when it serves a clear purpose, such as an FFI callback or shared ownership and validation logic.
 - Keep test-only code out of binding `src/` directories. Do not add test modules, mock symbols, conditional branches or public hooks solely for tests. Put regression tests in `tests/` or a dedicated test harness and exercise observable binding behavior. Skip tests that only verify their own mocks.
 - Host regressions must use statically linked substitutes or Rust mocks. They must not reintroduce dynamic loaders.
 

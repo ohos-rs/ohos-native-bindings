@@ -1,5 +1,5 @@
 use crate::sys;
-use std::{ffi::NulError, fmt};
+use std::{ffi::NulError, fmt, num::TryFromIntError};
 
 pub type Result<T> = std::result::Result<T, PreferencesError>;
 
@@ -35,6 +35,12 @@ pub(crate) fn check(code: i32) -> Result<()> {
 impl From<NulError> for PreferencesError {
     fn from(_: NulError) -> Self {
         Self::InteriorNul
+    }
+}
+
+impl From<TryFromIntError> for PreferencesError {
+    fn from(_: TryFromIntError) -> Self {
+        Self::TooManyElements
     }
 }
 
