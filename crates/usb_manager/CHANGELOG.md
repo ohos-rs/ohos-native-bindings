@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.1](https://github.com/ohos-rs/ohos-native-bindings/compare/ohos-usb-manager-binding-v0.1.0...ohos-usb-manager-binding-v0.1.1) - 2026-12-23
+
+### Other
+
+- Add native bindings for OpenHarmony Preferences ([#250](https://github.com/ohos-rs/ohos-native-bindings/pull/250))
+
 ## [0.1.0](https://github.com/ohos-rs/ohos-native-bindings/releases/tag/ohos-usb-manager-binding-v0.1.0) - 2026-12-12
 
 ### Added
