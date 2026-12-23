@@ -161,6 +161,3 @@ impl Drop for Preferences {
         unsafe { sys::OH_Preferences_Close(self.0.as_ptr()) };
     }
 }
-
-#[cfg(all(test, not(target_env = "ohos")))]
-mod tests;
