@@ -42,6 +42,7 @@ static CONFIG: Lazy<Vec<Lazy<SysConfig>>> = Lazy::new(|| {
         config::NATIVE_BUFFER,
         config::NATIVE_IMAGE,
         config::PASTEBOARD,
+        config::PREFERENCES,
         config::UDMF,
         config::IMAGE_NATIVE,
         config::IMAGE,
