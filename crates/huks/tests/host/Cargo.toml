@@ -1,0 +1,13 @@
+[package]
+name    = "ohos-huks-enum-host-tests"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[workspace]
+
+[dependencies]
+ohos-huks-binding = { path = "../.." }
+
+[build-dependencies]
+cc = "1"

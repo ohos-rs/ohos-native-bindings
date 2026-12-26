@@ -51,11 +51,24 @@ into_huks_value! {
     u32 => Uint,
     u64 => Ulong,
     Vec<u8> => Bytes,
-    HuksKeyAlg => Uint as u32,
-    HuksKeyDigest => Uint as u32,
-    HuksKeyPadding => Uint as u32,
-    HuksCipherMode => Uint as u32,
-    HuksKeyPurpose => Uint as u32,
+}
+
+macro_rules! into_huks_enum_value {
+    ($($ty:ty),* $(,)?) => {
+        $(impl IntoHuksValue for $ty {
+            fn into_huks_value(self) -> HuksValue {
+                HuksValue::Uint(self.into())
+            }
+        })*
+    };
+}
+
+into_huks_enum_value! {
+    HuksKeyAlg,
+    HuksKeyDigest,
+    HuksKeyPadding,
+    HuksCipherMode,
+    HuksKeyPurpose,
 }
 
 impl IntoHuksValue for &[u8] {
