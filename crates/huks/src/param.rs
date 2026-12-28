@@ -36,10 +36,10 @@ pub trait IntoHuksValue {
 }
 
 macro_rules! into_huks_value {
-    ($($ty:ty => $variant:ident $(as $cast:ty)?),* $(,)?) => {
+    ($($ty:ty => $variant:ident),* $(,)?) => {
         $(impl IntoHuksValue for $ty {
             fn into_huks_value(self) -> HuksValue {
-                HuksValue::$variant(self $(as $cast)?)
+                HuksValue::$variant(self.into())
             }
         })*
     };
@@ -51,11 +51,11 @@ into_huks_value! {
     u32 => Uint,
     u64 => Ulong,
     Vec<u8> => Bytes,
-    HuksKeyAlg => Uint as u32,
-    HuksKeyDigest => Uint as u32,
-    HuksKeyPadding => Uint as u32,
-    HuksCipherMode => Uint as u32,
-    HuksKeyPurpose => Uint as u32,
+    HuksKeyAlg => Uint,
+    HuksKeyDigest => Uint,
+    HuksKeyPadding => Uint,
+    HuksCipherMode => Uint,
+    HuksKeyPurpose => Uint,
 }
 
 impl IntoHuksValue for &[u8] {
