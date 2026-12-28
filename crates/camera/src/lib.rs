@@ -16,11 +16,12 @@ mod session;
 #[cfg(feature = "xcomponent")]
 mod xcomponent;
 
+pub use device::supported_cameras;
 pub use error::{CameraError, CameraErrorKind, CameraResult};
 pub use model::{
-    CameraCapabilities, CameraConfiguration, CameraEvent, CameraFocusState, CameraFrame,
-    CameraFrameOutputConfiguration, CameraPosition, CameraSessionInfo, CameraSize, CameraSurface,
-    CapturedPhoto,
+    CameraCapabilities, CameraConfiguration, CameraConnection, CameraDeviceInfo, CameraEvent,
+    CameraFocusState, CameraFrame, CameraFrameOutputConfiguration, CameraPosition,
+    CameraSessionInfo, CameraSize, CameraSurface, CameraType, CapturedPhoto,
 };
 pub use session::CameraSession;
 #[cfg(feature = "xcomponent")]

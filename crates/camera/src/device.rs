@@ -1,4 +1,4 @@
-use std::ffi::CString;
+use std::ffi::{CStr, CString};
 use std::sync::mpsc::Sender;
 #[cfg(feature = "api-20")]
 use std::time::{Duration, Instant};
@@ -14,9 +14,46 @@ use crate::image::CameraImageReader;
 use crate::native::{CameraInput, CameraManager, CaptureSession, PhotoOutput, PreviewOutput};
 use crate::profiles::CameraProfileCatalog;
 use crate::{
-    CameraCapabilities, CameraConfiguration, CameraError, CameraEvent, CameraPosition,
-    CameraResult, CameraSessionInfo, CameraSize,
+    CameraCapabilities, CameraConfiguration, CameraConnection, CameraDeviceInfo, CameraError,
+    CameraEvent, CameraPosition, CameraResult, CameraSessionInfo, CameraSize, CameraType,
 };
+
+/// Returns the camera devices reported by `OH_CameraManager_GetSupportedCameras`
+/// without opening an input stream.
+///
+/// Discovery uses only `OH_Camera_GetCameraManager` and
+/// `OH_CameraManager_GetSupportedCameras`, so it requires neither
+/// `ohos.permission.CAMERA` nor a preview surface and does not conflict with an
+/// active [`crate::CameraSession`]. Which device classes are returned depends
+/// on the runtime; [`CameraConnection::Remote`] decodes the SDK enum variant
+/// whenever reported.
+pub fn supported_cameras() -> CameraResult<Vec<CameraDeviceInfo>> {
+    let manager = CameraManager::new()?;
+    let cameras = manager.supported_cameras()?;
+    cameras
+        .devices()
+        .iter()
+        .map(|device| {
+            if device.cameraId.is_null() {
+                return Err(CameraError::invalid_state(
+                    "OH_CameraManager_GetSupportedCameras",
+                    "CameraKit returned a null cameraId",
+                ));
+            }
+            // SAFETY: CameraKit owns the NUL-terminated `cameraId` string for
+            // the lifetime of `cameras`.
+            let id = unsafe { CStr::from_ptr(device.cameraId) }
+                .to_string_lossy()
+                .into_owned();
+            Ok(CameraDeviceInfo {
+                id,
+                position: CameraPosition::try_from_raw(device.cameraPosition),
+                camera_type: CameraType::from(device.cameraType),
+                connection: CameraConnection::from(device.connectionType),
+            })
+        })
+        .collect()
+}
 
 /// Fully configured owner of one CameraKit device and all of its resources.
 pub(crate) struct CameraDevice {

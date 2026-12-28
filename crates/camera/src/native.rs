@@ -56,11 +56,24 @@ impl CameraManager {
             },
             "OH_CameraManager_GetSupportedCameras",
         )?;
-        Ok(SupportedCameras {
+        let list = SupportedCameras {
             manager: self,
             raw: NonNull::new(cameras),
             count,
-        })
+        };
+        if list.raw.is_none() && count > 0 {
+            return Err(CameraError::invalid_state(
+                "OH_CameraManager_GetSupportedCameras",
+                "CameraKit returned a null camera list",
+            ));
+        }
+        if (count as usize) > isize::MAX as usize / std::mem::size_of::<sys::Camera_Device>() {
+            return Err(CameraError::invalid_state(
+                "OH_CameraManager_GetSupportedCameras",
+                "CameraKit returned an invalid camera count",
+            ));
+        }
+        Ok(list)
     }
 
     pub(crate) fn output_capability(
@@ -193,7 +206,7 @@ pub(crate) struct SupportedCameras<'a> {
 
 impl SupportedCameras<'_> {
     pub(crate) fn devices(&self) -> &[sys::Camera_Device] {
-        let Some(raw) = self.raw else {
+        let Some(raw) = self.raw.filter(|_| self.count > 0) else {
             return &[];
         };
         // SAFETY: CameraKit owns `count` initialized entries until Drop.

@@ -22,6 +22,38 @@ impl CameraPosition {
     }
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, EnumFrom)]
+#[config(Camera_Type, "Camera_Type_CAMERA_TYPE_")]
+pub enum CameraType {
+    Default,
+    WideAngle,
+    UltraWide,
+    Telephoto,
+    TrueDepth,
+    #[fallback]
+    Other(u32),
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, EnumFrom)]
+#[config(Camera_Connection, "Camera_Connection_CAMERA_CONNECTION_")]
+pub enum CameraConnection {
+    BuiltIn,
+    UsbPlugin,
+    Remote,
+    #[fallback]
+    Other(u32),
+}
+
+/// Metadata describing an enumerated camera device without opening an input stream.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CameraDeviceInfo {
+    pub id: String,
+    /// Camera facing position, or `None` when the device reports `CAMERA_POSITION_UNSPECIFIED` (e.g. external USB cameras).
+    pub position: Option<CameraPosition>,
+    pub camera_type: CameraType,
+    pub connection: CameraConnection,
+}
+
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, PartialOrd, Ord)]
 pub struct CameraSize {
     pub width: u32,
