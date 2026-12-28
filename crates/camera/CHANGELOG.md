@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.6](https://github.com/ohos-rs/ohos-native-bindings/compare/ohos-camera-binding-v0.3.5...ohos-camera-binding-v0.3.6) - 2026-12-28
+
+### Other
+
+- Expose permission-free camera device discovery ([#254](https://github.com/ohos-rs/ohos-native-bindings/pull/254))
+
 ### Added
 
 - Added `supported_cameras()`, `CameraDeviceInfo`, `CameraType`, and `CameraConnection` for permission-free camera device discovery without opening a `CameraInput`, requiring a surface, or acquiring the `CameraSession` lease.
