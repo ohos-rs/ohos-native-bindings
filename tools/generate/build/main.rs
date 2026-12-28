@@ -70,6 +70,7 @@ static CONFIG: Lazy<Vec<Lazy<SysConfig>>> = Lazy::new(|| {
         config::SCSI_PERIPHERAL,
         config::USB_DDK,
         config::USB_MANAGER,
+        config::LOCATION,
     ]
 });
 
